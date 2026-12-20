@@ -34,7 +34,7 @@
         "on_state": 1
     },
     "backlight": {
-        "driver": "timer",
+        "driver": "custom",
         "pins": ["A6", "A7", "C8"],
         "levels": 4,
         "breathing": true,

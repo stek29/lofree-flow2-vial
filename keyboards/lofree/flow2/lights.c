@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "quantum.h"
 #include "backlight_driver_common.h"
+#include "backlight_flow2.h"
 #include "flow2_settings.h"
 #include "lights.h"
 #include "sleep.h"
@@ -42,7 +43,7 @@ static bool     from_bright; // the next breathing starts at the brightest, not 
 
 // ---- Backlight ----
 //
-// Level 0 only stops the driver's timer. Breathing goes on from where it was, unless breathing_disable() was called.
+// Level 0 only stops the driver's timer. Breathing and the wave go on from where they were, unless breathing_disable() was called.
 
 void lights_dark(void) {
     backlight_set(0);
@@ -53,7 +54,8 @@ static void show_steady(uint8_t level) {
     backlight_set(level);
 }
 
-static void start_breathing(void) {
+static void start_breathing(bool as_wave) {
+    backlight_wave(as_wave);
     breathing_enable(); // from the start, which is dark
     if (from_bright) {
         for (uint16_t i = 0; i < HALF_BREATH_STEPS; i++) {
@@ -69,10 +71,15 @@ void lights_show_mode(void) {
         show_steady(0);
     } else if (idle == IDLE_DARK) {
         show_steady(0);
+    } else if (flow2_settings.light_mode == LIGHT_MODE_WAVE) {
+        if (!is_breathing() || !backlight_is_wave()) {
+            start_breathing(true);
+        }
+        backlight_set(get_backlight_level());
     } else if (idle == IDLE_BREATHING || (flow2_settings.light_mode == LIGHT_MODE_BREATHING && is_backlight_breathing())) {
         // QMK has a switch of its own, and both must say breathing.
-        if (!is_breathing()) {
-            start_breathing();
+        if (!is_breathing() || backlight_is_wave()) {
+            start_breathing(false);
         }
         backlight_set(get_backlight_level());
     } else {

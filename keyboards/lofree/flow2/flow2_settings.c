@@ -46,7 +46,7 @@ void flow2_settings_load(void) {
 
     uint8_t mode = (raw >> FLAG_LIGHT_MODE_SHIFT) & FLAG_LIGHT_MODE_MASK;
 
-    s->light_mode     = mode > LIGHT_MODE_BREATHING ? factory.light_mode : (light_mode_t)mode;
+    s->light_mode     = mode > LIGHT_MODE_WAVE ? factory.light_mode : (light_mode_t)mode;
     s->touch_bar_on   = raw & FLAG_TOUCH_BAR;
     s->media_swap     = raw & FLAG_MEDIA_SWAP;
     s->number_row_f   = raw & FLAG_NUMBER_ROW_F;

@@ -1,17 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Uses the same stand-ins as ../keys and the sleep part of ../connection, but the real backlight driver, QMK's own from vial-qmk.
-QMK_DRIVERS = ../../vial-qmk/platforms/chibios/drivers
+# Uses the same stand-ins as ../keys and the sleep part of ../connection, but the real backlight driver, ours.
 CC      ?= cc
 KEYS     = ../keys
 FW       = ../../keyboards/lofree/flow2
 INC      = -I../connection -I$(KEYS)/fake -I$(KEYS) -I$(FW) -I$(FW)/wireless -I../radio-link/fake
 NAMES    = $(foreach n,1 2 3,-DMD_BT$(n)_NAME='"Flow2-68@Lofree"')
-CFLAGS  += -std=c11 -Wall -Wextra -Werror -g -fshort-enums -DRAW_ENABLE -DREAL_BACKLIGHT_DRIVER -DPROTOCOL_CHIBIOS -DBACKLIGHT_BREATHING -DBACKLIGHT_GPT_DRIVER=GPTD3 $(INC) $(NAMES) -DQMK_KEYBOARD_H='"keymap_layout.h"'
+CFLAGS  += -std=c11 -Wall -Wextra -Werror -g -fshort-enums -DRAW_ENABLE -DREAL_BACKLIGHT_DRIVER -DPROTOCOL_CHIBIOS -DBACKLIGHT_BREATHING -DBACKLIGHT_GPT_DRIVER=GPTD3 -DBACKLIGHT_PINS="{A6, A7, C8}" $(INC) $(NAMES) -DQMK_KEYBOARD_H='"keymap_layout.h"'
 .DEFAULT_GOAL := check
 
 PARTS    = flow2 flow2_settings keys long_press settings_reset computer connection sleep_work lights slider battery_light touch_bar
 RADIO    = module smsg radio_driver md_raw
-SRC      = test_lights.c ../connection/sleep_fake.c $(KEYS)/fake/fake_qmk.c $(FW)/keymaps/vial/keymap.c $(QMK_DRIVERS)/backlight_timer.c $(PARTS:%=$(FW)/%.c) $(RADIO:%=$(FW)/wireless/%.c)
+SRC      = test_lights.c ../connection/sleep_fake.c $(KEYS)/fake/fake_qmk.c $(FW)/keymaps/vial/keymap.c $(FW)/backlight_flow2.c $(PARTS:%=$(FW)/%.c) $(RADIO:%=$(FW)/wireless/%.c)
 HEADERS  = $(wildcard *.h ../connection/*.h $(KEYS)/fake/*.h $(FW)/*.h $(FW)/wireless/*.h ../radio-link/fake/*.h)
 SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=undefined
 

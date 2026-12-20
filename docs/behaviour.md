@@ -45,7 +45,7 @@ Changes are saved at once. Pairings are kept by the radio. A saved value that do
 | Fn + 3 | Mission Control (Mac), Task View (Windows) | |
 | Fn + Delete | Lock the computer | |
 | Fn + 5, Fn + 6 | Backlight darker, brighter | |
-| Fn + Left, Fn + Right | Next, previous backlight mode: off, steady, breathing | |
+| Fn + Left, Fn + Right | Next, previous backlight mode: off, steady, breathing, wave | |
 | Fn + Space | | 2 s: touch bar on or off |
 | Fn + Home, Fn + End | Page Up, Page Down | |
 | Fn + right Ctrl (Windows) | Menu | |
@@ -138,13 +138,13 @@ A chip that stops and hears nothing can't be flashed. So:
 
 | Light | |
 |---|---|
-| Backlight | Levels 0 to 4: 0, 4, 18, 48 and 99 % of the time lit. Breathing takes 5.9 s, up to the brightness of the level |
+| Backlight | Levels 0 to 4: 0, 4, 18, 48 and 99 % of the time lit. Breathing takes 5.9 s, up to the brightness of the level. The wave is the same breath, rolling from the number row down: each of the three bands is 1.1 s later than the one above |
 | Caps Lock | Follows the host. On wireless only while connected |
 | Connection | [Above](#connections). Off on USB |
 | Charging | Fades slowly while charging, steady when the battery is full |
 | Low battery | Without the cable: fades at 6 to 20 %, blinks twice a second at 5 % or less |
 
-**Without use, on USB:** after 1 minute steady light changes to breathing, after 5 minutes the backlight goes off. Any key or touch brings it back, and the key is typed.
+**Without use, on USB:** after 1 minute steady light changes to breathing (breathing and the wave go on), after 5 minutes the backlight goes off. Any key or touch brings it back, and the key is typed.
 The time is the one that sleep counts on wireless. A held key and the computer waking up count as use. The other lights stay as they are. Vial's **Layout** tab has the choices:
 
 | Backlight without use, wired | Breathing after | Off after |
@@ -231,6 +231,7 @@ If that fails there is no known way without opening the case, see [hardware.md](
 | Windows lock | Blocks the Windows key only | Also blocks Menu on Mac |
 | Fn + left Shift + W | Nothing | Radio command `62` (effect unknown), held: pair Bluetooth 2 |
 | Backlight without use, wired | Breathes, then goes off. Can be set | Stays on |
+| Wave mode | Yes | No |
 | Breathing light | QMK's curve: dark for longer, rises more steeply. Still 5.9 s | Another curve |
 | Battery light | Fades start from dark | Can flicker for minutes |
 | Media usages `81` to `83` on wireless | Stay media keys | Become power, sleep, wake |

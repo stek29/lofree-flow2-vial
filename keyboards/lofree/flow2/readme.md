@@ -11,7 +11,8 @@ Firmware for the wireless keyboard, with Vial. What it does is described in [beh
 | `keys.c`, `long_press.c`, `settings_reset.c`, `computer.c` | Keys, long presses, reset of all settings, waking the computer |
 | `slider.c`, `battery_light.c`, `touch_bar.c`, `wireless/` | One part each |
 | `connection.c` | Change between USB, Bluetooth and 2.4 GHz, connecting again, a sleeping computer |
-| `lights.c` | Backlight, connection light and Caps Lock. The backlight's driver is QMK's `timer` |
+| `lights.c` | Backlight, connection light and Caps Lock |
+| `backlight_flow2.c` | The backlight's driver: QMK's `timer` driver with a brightness for each band, for the wave |
 | `wireless/lowpower.c`, `wireless/lpwr_wb32.c` | The steps of sleep, and stopping the chip. Westberry's public files, changed as they say at the top |
 | `sleep.c`, `sleep_work.c` | When the keyboard is dark, the slider's off position, and the work before a sleep and after waking up |
 

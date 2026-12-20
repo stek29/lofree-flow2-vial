@@ -179,8 +179,8 @@ static void set_light_mode(light_mode_t mode) {
 }
 
 static void next_light_mode(bool forward) {
-    static const light_mode_t next[]     = {LIGHT_MODE_STEADY, LIGHT_MODE_BREATHING, LIGHT_MODE_OFF};
-    static const light_mode_t previous[] = {LIGHT_MODE_BREATHING, LIGHT_MODE_OFF, LIGHT_MODE_STEADY};
+    static const light_mode_t next[]     = {LIGHT_MODE_STEADY, LIGHT_MODE_BREATHING, LIGHT_MODE_WAVE, LIGHT_MODE_OFF};
+    static const light_mode_t previous[] = {LIGHT_MODE_WAVE, LIGHT_MODE_OFF, LIGHT_MODE_STEADY, LIGHT_MODE_BREATHING};
 
     set_light_mode((forward ? next : previous)[flow2_settings.light_mode]);
 }

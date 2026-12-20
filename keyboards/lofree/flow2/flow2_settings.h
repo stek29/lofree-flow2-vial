@@ -9,6 +9,7 @@ typedef enum {
     LIGHT_MODE_OFF = 0,
     LIGHT_MODE_STEADY,
     LIGHT_MODE_BREATHING,
+    LIGHT_MODE_WAVE, // breathing that rolls from the top row to the bottom
 } light_mode_t;
 
 // Lofree's own settings: the four bytes that QMK keeps for the keyboard. The rest of the settings is QMK's.

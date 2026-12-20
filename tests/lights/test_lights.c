@@ -6,6 +6,7 @@
 #include "board.h"
 #include "hal.h"
 #include "backlight_driver_common.h"
+#include "backlight_flow2.h"
 #include "connection.h"
 #include "flow2_settings.h"
 #include "lights.h"
@@ -25,13 +26,7 @@ void gptStart(GPTDriver *gptp, const GPTConfig *config) { (void)gptp; timer_conf
 void gptStartContinuous(GPTDriver *gptp, uint32_t interval) { (void)gptp; timer_interval = interval; }
 void gptStopTimer(GPTDriver *gptp) { (void)gptp; timer_interval = 0; }
 
-static void pins(bool on) {
-    const pin_t all[] = {A6, A7, C8};
-    for (int i = 0; i < 3; i++) gpio_write_pin(all[i], on);
-}
-void backlight_pins_init(void) { gpio_set_pin_output(A6); gpio_set_pin_output(A7); gpio_set_pin_output(C8); pins(false); }
-void backlight_pins_on(void) { pins(true); }
-void backlight_pins_off(void) { pins(false); }
+static const pin_t bands[3] = {A6, A7, C8}; // from the top
 
 static bool lit(void) {
     CHECK(pin_level(A6) == pin_level(C8)); CHECK(pin_level(A7) == pin_level(C8));
@@ -44,6 +39,13 @@ static int cycle(void) {
     int count = 0;
     for (int i = 0; i < 256; i++) { ticks++; timer_config->callback(&GPTD3); count += lit(); }
     return count;
+}
+// The same for each band.
+static void band_cycle(int steps[3]) {
+    for (int b = 0; b < 3; b++) steps[b] = 0;
+    if (!timer_interval) { for (int b = 0; b < 3; b++) steps[b] = pin_level(bands[b]) == 1 ? 256 : 0; return; }
+    while (ticks % 256 != 255) { ticks++; timer_config->callback(&GPTD3); }
+    for (int i = 0; i < 256; i++) { ticks++; timer_config->callback(&GPTD3); for (int b = 0; b < 3; b++) steps[b] += pin_level(bands[b]) == 1; }
 }
 
 // ---- The rule of the breathing curve ----
@@ -63,12 +65,15 @@ static int curve(int n) { return (int)(pow(sin(n / 128.0 * acos(-1)), 4) * 255);
 static int breath_steps(int level, int cycle_number) { return steady_steps(curve(cycle_number % 1536 / 12) * level * 64); } // the first cycle is number 1
 
 static const int full[] = {0, 11, 46, 122, 253};
+// Each band is 24 of the 128 steps of a breath later than the one above it.
+static int wave_steps(int level, int cycle_number, int band) { return steady_steps(curve((cycle_number % 1536 / 12 + 128 - 24 * band) % 128) * level * 64); }
 
 // ---- Starts ----
 
 static void with_light(uint8_t flags, uint8_t byte) { set_saved(flags, 0, 1, 1); saved_backlight = byte; settle(); }
 static void steady(int level) { with_light(0x0B, level << 3 | 7); }
 static void breathing_at(int level) { with_light(0x0D, level << 3 | 7); }
+static void wave_at(int level) { with_light(0x0F, level << 3 | 5); }
 static void skip(int cycles) { while (cycles--) cycle(); }
 
 // ---- Backlight ----
@@ -136,7 +141,7 @@ static void X_level_0_and_back_while_breathing(void) {
 }
 static void X_off_at_once_and_breathing_from_the_start_again(void) {
     put(K_X1, LF_BLNX); breathing_at(3); skip(700);
-    tap(K_X1); CHECK(!lit()); CHECK(timer_interval == 0);
+    tap(K_X1); tap(K_X1); CHECK(!lit()); CHECK(timer_interval == 0); // over the wave
     tap(K_X1); CHECK(cycle() == 122);
     tap(K_X1); CHECK(cycle() == breath_steps(3, 1));
 }
@@ -154,6 +159,7 @@ static void t_W2_our_part(void) {
 // ---- Without use, on USB ----
 
 #define MINUTE 60000
+#define MINUTE_MS MINUTE
 static void choose(int n) { via_set_layout_options_kb((uint32_t)n << 5); }
 
 static void t_I1(void) { // steady, breathing from the brightest, off, and back with a key
@@ -361,10 +367,42 @@ static void t_E4(void) { steady(3); erase_held(); CHECK(restarted); CHECK(now_ms
 static void X_erasing_with_a_slow_loop(void) { steady(3); erase_held_at(30); SEEN("on3029 off3569 on4079 off4589 on5099"); CHECK(restarted); CHECK(now_ms() - zero == 5579); }
 static void X_erasing_ends_breathing(void) { breathing_at(3); skip(700); erase_held(); SEEN("on3000 off3501 on4001 off4501 on5001"); CHECK(!is_breathing()); }
 
+// ---- Wave ----
+
+static void band_skip(int cycles) { int s[3]; while (cycles--) band_cycle(s); }
+
+static void w1(int level) {
+    wave_at(level);
+    for (int i = 1; i <= 1560; i++) { int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(level, i, b)); }
+}
+static void w1_1(void) { w1(1); }
+static void w1_4(void) { w1(4); }
+static void t_V1(void) { CHECK(!in_own_process("  level 1", w1_1)); CHECK(!in_own_process("  level 4", w1_4)); }
+static void t_V2(void) { // the top band is brightest first, then the middle one, then the bottom one
+    wave_at(3); int peak[3] = {0}, when[3] = {0};
+    for (int i = 1; i <= 1536; i++) { int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) if (s[b] > peak[b]) { peak[b] = s[b]; when[b] = i; } }
+    CHECK(peak[0] == 122 && peak[1] == 122 && peak[2] == 122); CHECK(when[0] == 768 && when[1] == 768 + 288 && when[2] == 768 + 576);
+}
+static void t_V3(void) { // keys: breathing, wave from the start, off, steady
+    put(K_X1, LF_BLNX); breathing_at(3); band_skip(400);
+    tap(K_X1); int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(3, 1, b));
+    band_skip(300); tap(K_X1); CHECK(cycle() == 0); CHECK(timer_interval == 0);
+    tap(K_X1); CHECK(cycle() == 122);
+}
+static void t_V4(void) { put(K_X1, LF_BLPV); wave_at(3); band_skip(500); tap(K_X1); CHECK(cycle() == breath_steps(3, 1)); } // back to breathing: all bands together
+static void t_V5(void) { put(K_X1, BL_DOWN); wave_at(3); band_skip(500); tap(K_X1); int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(2, 502, b)); }
+static void t_V6(void) { // without use the wave goes on, then off. It comes back with the top band at its brightest
+    wave_at(3); tap(K_A); run(2 * MINUTE_MS); int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(3, 1, b));
+    run(3 * MINUTE_MS); CHECK(cycle() == 0); tap(K_A); band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(3, 769, b));
+}
+static void t_V7(void) { wave_at(3); band_skip(300); computer_sleeps(true); run(3001); CHECK(cycle() == 0); computer_wakes(); int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(3, 301, b)); }
+static void t_V8(void) { wave_at(3); put(K_X1, EE_CLR); erase_held(); CHECK(!is_breathing()); CHECK(!backlight_is_wave()); }
+
 #define T(name) {#name, name}
 static const test_t tests[] = {
     T(t_B1), T(t_B2), T(t_B3), T(t_B4), T(t_B5), T(t_B6), T(t_B7), T(t_B8), T(t_B9), T(t_B10),
     T(X_level_0_and_back_while_breathing), T(X_off_at_once_and_breathing_from_the_start_again), T(X_light_stays_dark_before_the_step), T(t_W2_our_part),
+    T(t_V1), T(t_V2), T(t_V3), T(t_V4), T(t_V5), T(t_V6), T(t_V7), T(t_V8),
     T(t_I1), T(t_I2), T(t_I3), T(t_I4), T(t_I5), T(t_I6), T(t_I7), T(t_I8), T(t_I9), T(t_I10), T(t_I11), T(X_idle_while_dark_by_the_sleep_part),
     T(t_D1), T(t_D2), T(t_D3_our_part), T(t_D4_our_part), T(t_D7),
     T(X_wake_up_with_the_slider_on_off), T(X_wake_up_with_the_light_switched_off), T(X_backlight_key_while_the_computer_sleeps),

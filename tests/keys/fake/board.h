@@ -90,6 +90,7 @@ extern char all_radio[]; // every packet, also those left out above
 extern int  failures;
 extern int  light_level;     // of the backlight, as shown
 extern bool light_breathing;
+extern bool light_wave;
 extern uint32_t light_first_on; // when it was first on, 0 if never
 extern uint8_t  low_light, charge_light;
 extern bool restarted;

@@ -76,7 +76,7 @@ static void t_E10(void) { saved_backlight = 0x1C; power_on(); run(3000); CHECK(s
 
 static void X_saved_breathing(void) { set_saved(0x0D, 0, 1, 1); power_on(); run(105); CHECK(light_level == 3); CHECK(light_breathing); }
 // Values that don't exist. Stock takes them as they are, ours takes the factory value and doesn't save it.
-static void X_light_mode_3(void) { set_saved(0x0F, 0, 1, 1); power_on(); CHECK(flow2_settings.light_mode == LIGHT_MODE_STEADY); CHECK(saved_writes == 0); }
+static void X_saved_wave(void) { set_saved(0x0F, 0, 1, 1); power_on(); run(105); CHECK(flow2_settings.light_mode == LIGHT_MODE_WAVE); CHECK(light_level == 3); CHECK(light_wave); CHECK(saved_writes == 0); }
 static void X_connections_that_dont_exist(void) {
     for (int bad = 0; bad < 256; bad++) {
         set_saved(0x0B, bad, bad, bad);
@@ -121,7 +121,7 @@ static void X_keys_work_before_the_step(void) { power_on(); run(10); GOT(TOUCH_O
 #define T(name) {#name, name}
 static const test_t tests[] = {
     T(t_T1), T(t_T2), T(t_T3), T(t_T4), T(t_T5), T(t_T6), T(t_T7), T(t_T8), T(t_T9), T(t_T10), T(t_T11), T(t_T12), T(t_T13),
-    T(t_E1_our_part), T(t_E5), T(t_E6), T(t_E7), T(t_E8), T(t_E9), T(t_E10), T(X_saved_breathing), T(X_light_mode_3),
+    T(t_E1_our_part), T(t_E5), T(t_E6), T(t_E7), T(t_E8), T(t_E9), T(t_E10), T(X_saved_breathing), T(X_saved_wave),
     T(X_connections_that_dont_exist), T(X_bad_connection_and_slider_on_wireless), T(t_M4), T(t_M5), T(t_M6), T(t_F1_bootmagic),
     T(t_P1_our_pins), T(X_keys_work_before_the_step),
 };

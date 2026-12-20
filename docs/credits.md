@@ -25,9 +25,10 @@ All paths are under `keyboards/lofree/flow2/`. Each file says at its top what it
 | `wireless/md_raw.c` | Westberry's `md_raw.c`. Rewritten except for the function's name and notice. The public one redefines `raw_hid_send` by line number in `via.c`, which breaks with Vial |
 | `wireless/lowpower.c`, `lowpower.h` | Westberry's `lowpower.c`, `lowpower.h`. Added: more reasons to sleep. This keyboard also sleeps for "slider off" and "low battery", and what a wake-up means depends on the reason |
 | `wireless/lpwr_wb32.c` | Westberry's `lpwr_wb32.c`. Changed: which pins wake the chip, and the clock before the stop. Cable, slider and touch bar must wake the chip too, or it can't be reached any more; the way back to the normal clock must not run the Esc check, or waking with Esc would start DFU |
+| `backlight_flow2.c` | QMK's backlight driver `platforms/chibios/drivers/backlight_timer.c`, from vial-qmk. Changed: each of the three bands has a brightness of its own, for the wave. Steady light and breathing are unchanged |
 | `connection.c` | Parts of Westberry's `transport.c` and `wireless.c`. Changed: this board has no power switch for the USB pull-up, it has our own radio driver and a newer QMK, and a sleeping computer counts only with the cable in |
 
-Westberry's files are Copyright 2024 Su (@isuua), except `md_raw.c`, which is Copyright 2024 QMK. They were taken at commit `a59fa7e7ff43`.
+QMK's file is under GPL-2.0-or-later, as all of QMK. Westberry's files are Copyright 2024 Su (@isuua), except `md_raw.c`, which is Copyright 2024 QMK. They were taken at commit `a59fa7e7ff43`.
 
 Some headers in `tests/*/fake/` repeat declarations from QMK so that the tests run without it.
 

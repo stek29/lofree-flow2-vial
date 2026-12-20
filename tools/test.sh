@@ -19,7 +19,6 @@ rm -rf "$out"
 for kind in plain sanitize; do
   mkdir -p "$out/$kind"
   cp -R tests keyboards "$out/$kind/"
-  ln -s "$(pwd)/vial-qmk" "$out/$kind/vial-qmk" # tests/lights uses QMK's backlight driver
   make -s -C "$out/$kind/tests/keys" keymap_layout.h
 done
 

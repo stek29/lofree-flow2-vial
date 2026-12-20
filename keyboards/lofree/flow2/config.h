@@ -11,7 +11,7 @@
 #define SPI_MOSI_PAL_MODE 5
 #define EXTERNAL_FLASH_SPI_SLAVE_SELECT_PIN C12
 
-// Backlight: QMK's timer driver, on timer 3.
+// Backlight: our copy of QMK's timer driver, backlight_flow2.c, on timer 3.
 #define BACKLIGHT_GPT_DRIVER GPTD3
 
 // Radio: UART3. The touch bar's UART1 is set up in touch_bar_hw.c.

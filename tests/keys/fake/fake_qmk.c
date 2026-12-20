@@ -177,8 +177,11 @@ void backlight_set(uint8_t level) {
 void backlight_pins_on(void) {
     if (log_lights) add("P1");
 }
+bool light_wave;
 void breathing_enable(void) { light_breathing = true; }
-void breathing_disable(void) { light_breathing = false; }
+void breathing_disable(void) { light_breathing = false; light_wave = false; }
+void backlight_wave(bool on) { light_wave = on; }
+bool backlight_is_wave(void) { return light_wave; }
 void breathing_task(void) {}
 bool is_breathing(void) { return light_breathing; }
 #endif

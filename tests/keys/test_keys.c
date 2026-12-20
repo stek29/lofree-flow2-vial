@@ -250,15 +250,17 @@ static void light_is(int level, bool breathing, uint8_t saved) {
 }
 static void t_B1(void) {
     put(K_X1, LF_BLNX); settle(); light_is(3, false, 0x1F);
-    tap(K_X1); light_is(3, true, 0x1F); CHECK(is_saved(0x0D, 0, 1, 1));
-    tap(K_X1); light_is(0, false, 0x1E); CHECK(is_saved(0x09, 0, 1, 1));
+    tap(K_X1); light_is(3, true, 0x1F); CHECK(is_saved(0x0D, 0, 1, 1)); CHECK(!light_wave);
+    tap(K_X1); light_is(3, true, 0x1D); CHECK(is_saved(0x0F, 0, 1, 1)); CHECK(light_wave);
+    tap(K_X1); light_is(0, false, 0x1C); CHECK(is_saved(0x09, 0, 1, 1)); CHECK(!light_wave);
     tap(K_X1); light_is(3, false, 0x1D); CHECK(is_saved(0x0B, 0, 1, 1));
-    tap(K_X1); light_is(3, true, 0x1F); GOT("");
+    tap(K_X1); light_is(3, true, 0x1F); CHECK(!light_wave); GOT("");
 }
 static void t_B2(void) {
     put(K_X1, LF_BLPV); settle();
     tap(K_X1); light_is(0, false, 0x1E);
-    tap(K_X1); light_is(3, true, 0x1F);
+    tap(K_X1); light_is(3, true, 0x1D); CHECK(light_wave);
+    tap(K_X1); light_is(3, true, 0x1F); CHECK(!light_wave);
     tap(K_X1); light_is(3, false, 0x1D);
     tap(K_X1); light_is(0, false, 0x1C); GOT("");
 }

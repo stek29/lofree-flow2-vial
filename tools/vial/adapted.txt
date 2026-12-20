@@ -2,6 +2,7 @@
 # originals in vial-qmk have changed since the commit given here. If one has: see whether the change matters for our file, take it over
 # or not, and put the new commit here.
 # our file | repository | original | commit
+keyboards/lofree/flow2/backlight_flow2.c | vial-qmk | platforms/chibios/drivers/backlight_timer.c | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
 tests/radio-link/fake/report.h | vial-qmk | tmk_core/protocol/report.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
 tests/radio-link/fake/host_driver.h | vial-qmk | tmk_core/protocol/host_driver.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
 tests/radio-link/fake/host.h | vial-qmk | tmk_core/protocol/host.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
