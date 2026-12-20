@@ -59,7 +59,7 @@ static int steady_steps(uint32_t value) { // the public formula
     }
     return y > 256 ? y / 256 : 0;
 }
-static int curve(int n) { return n > 63 ? curve(127 - n) : (int)(255 * pow(n / 63.0, 0.6)); }
+static int curve(int n) { return (int)(pow(sin(n / 128.0 * acos(-1)), 4) * 255); } // as QMK's file says its table is made
 static int breath_steps(int level, int cycle_number) { return steady_steps(curve(cycle_number % 1536 / 12) * level * 64); } // the first cycle is number 1
 
 static const int full[] = {0, 11, 46, 122, 253};
@@ -90,26 +90,26 @@ static void b4_3(void) { b4(3); }
 static void b4_4(void) { b4(4); }
 static void t_B4(void) { CHECK(!in_own_process("  level 1", b4_1)); CHECK(!in_own_process("  level 2", b4_2)); CHECK(!in_own_process("  level 3", b4_3)); CHECK(!in_own_process("  level 4", b4_4)); }
 static void t_B5(void) {
-    const int at[][2] = {{0, 0}, {8, 8}, {16, 18}, {32, 45}, {48, 80}, {63, 122}, {64, 122}, {95, 45}, {127, 0}};
+    const int at[][2] = {{0, 0}, {24, 2}, {32, 6}, {48, 55}, {63, 120}, {64, 122}, {95, 7}, {127, 0}};
     int       next    = 0;
     breathing_at(3);
     for (int i = 1; i < 1536; i++) {
         int steps = cycle();
-        if (next < 9 && i / 12 == at[next][0]) { CHECK(steps == at[next][1]); next++; }
+        if (next < 8 && i / 12 == at[next][0]) { CHECK(steps == at[next][1]); next++; }
     }
-    CHECK(next == 9);
+    CHECK(next == 8);
 }
 static void t_B6(void) {
     put(K_X1, LF_BLNX); steady(3); CHECK(cycle() == 122);
     tap(K_X1);
-    for (int i = 0; i < 11; i++) CHECK(cycle() == 0);
+    for (int i = 1; i < 252; i++) CHECK(cycle() == 0); // QMK's curve stays dark until its value 21
     CHECK(cycle() == 1);
     int before = 1;
-    for (int i = 13; i < 768; i++) { int steps = cycle(); CHECK(steps >= before); before = steps; }
-    CHECK(before == 122);
+    for (int i = 253; i < 768; i++) { int steps = cycle(); CHECK(steps >= before); before = steps; }
+    CHECK(before == 120);
 }
 static void t_B7(void) { put(K_X1, LF_BLPV); breathing_at(3); skip(300); CHECK(cycle() < 122); tap(K_X1); CHECK(cycle() == 122); CHECK(cycle() == 122); }
-static void t_B8(void) { put(K_X1, BL_DOWN); breathing_at(3); skip(760); CHECK(cycle() == 122); tap(K_X1); CHECK(cycle() == 46); CHECK(cycle() == breath_steps(2, 763)); CHECK(saved_backlight == 0x17); }
+static void t_B8(void) { put(K_X1, BL_DOWN); breathing_at(3); skip(760); CHECK(cycle() == 120); tap(K_X1); CHECK(cycle() == 45); CHECK(cycle() == breath_steps(2, 763)); CHECK(saved_backlight == 0x17); }
 static void t_B9(void) {
     breathing_at(3); skip(300); int steps = cycle();
     backlight_config.breathing = false; // what QMK does for 7806, saved
@@ -172,7 +172,7 @@ static void t_D4_our_part(void) { t_D3_our_part(); run(1000); dark = false; ligh
 static void t_D7(void) {
     breathing_at(3); skip(400);
     computer_sleeps(true); run(3001); CHECK(cycle() == 0);
-    computer_wakes(); CHECK(cycle() == 47); CHECK(breath_steps(3, 401) == 47);
+    computer_wakes(); CHECK(cycle() == 7); CHECK(breath_steps(3, 401) == 7);
 }
 static void X_wake_up_with_the_slider_on_off(void) { steady(3); set_slider(SLIDER_AT_OFF); computer_wakes(); CHECK(cycle() == 0); }
 static void X_wake_up_with_the_light_switched_off(void) { with_light(0x09, 0x1E); computer_wakes(); CHECK(cycle() == 0); }

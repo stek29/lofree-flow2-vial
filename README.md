@@ -68,6 +68,7 @@ How long a hold takes and how far a tap may move are in Vial's Layout tab, the t
 - [Hardware](docs/hardware.md): pins, key matrix, light bands, boot pads
 - Protocols of the [radio](docs/radio.md) and the [touch bar](docs/touch-bar.md)
 - [Building, testing, flashing, updating Vial](tools/README.md)
+- [How it was made](docs/how-it-was-made.md): how the stock firmware was studied, and with which tools
 - [Credits](docs/credits.md)
 
 ## Licence

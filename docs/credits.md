@@ -1,7 +1,8 @@
 # Credits
 
 This firmware stands on other people's work. Our own code is under GPL-2.0-or-later, see [LICENSE](../LICENSE).
-None of it is copied from Lofree's firmware. How Lofree's firmware behaves was studied, so that this one can behave the same.
+No code in it is copied from Lofree's firmware. How that firmware behaves was studied, so that this one can behave the same:
+see [how it was made](how-it-was-made.md).
 
 ## Built with
 
@@ -19,15 +20,14 @@ All paths are under `keyboards/lofree/flow2/`. Each file says at its top what it
 
 | File | From |
 |---|---|
-| `wireless/smsg.c`, `smsg.h` | Westberry's `wireless/smsg.c`, `smsg.h`. Added: locks |
-| `wireless/module.c`, `module.h` | Westberry's `module.c`, `module.h`. Much changed |
-| `wireless/md_raw.c` | Westberry's `md_raw.c`. Rewritten except for the function's name and notice |
-| `wireless/lowpower.c`, `lowpower.h` | Westberry's `lowpower.c`, `lowpower.h`. Added: more reasons to sleep |
-| `wireless/lpwr_wb32.c` | Westberry's `lpwr_wb32.c`. Changed: which pins wake the chip, and the clock before the stop |
-| `connection.c` | Parts of Westberry's `transport.c` and `wireless.c` |
-| `backlight_flow2.c` | QMK's `platforms/chibios/drivers/backlight_timer.c`. Changed: the breathing curve |
+| `wireless/smsg.c`, `smsg.h` | Westberry's `wireless/smsg.c`, `smsg.h`. Added: locks, because the main loop and the radio thread both use the queue |
+| `wireless/module.c`, `module.h` | Westberry's `module.c`, `module.h`. Much changed: it runs in a thread of its own, damaged or overlong packets can't overwrite memory or spoil the next one, the radio's identity is checked, and VIA data is handed to the main loop |
+| `wireless/md_raw.c` | Westberry's `md_raw.c`. Rewritten except for the function's name and notice. The public one redefines `raw_hid_send` by line number in `via.c`, which breaks with Vial |
+| `wireless/lowpower.c`, `lowpower.h` | Westberry's `lowpower.c`, `lowpower.h`. Added: more reasons to sleep. This keyboard also sleeps for "slider off" and "low battery", and what a wake-up means depends on the reason |
+| `wireless/lpwr_wb32.c` | Westberry's `lpwr_wb32.c`. Changed: which pins wake the chip, and the clock before the stop. Cable, slider and touch bar must wake the chip too, or it can't be reached any more; the way back to the normal clock must not run the Esc check, or waking with Esc would start DFU |
+| `connection.c` | Parts of Westberry's `transport.c` and `wireless.c`. Changed: this board has no power switch for the USB pull-up, it has our own radio driver and a newer QMK, and a sleeping computer counts only with the cable in |
 
-Westberry's files are Copyright 2024 Su (@isuua), except `md_raw.c`, which is Copyright 2024 QMK. They were taken at commit `a59fa7e7ff43`, QMK's file from vial-qmk at `dd43959ae5c0`.
+Westberry's files are Copyright 2024 Su (@isuua), except `md_raw.c`, which is Copyright 2024 QMK. They were taken at commit `a59fa7e7ff43`.
 
 Some headers in `tests/*/fake/` repeat declarations from QMK so that the tests run without it.
 

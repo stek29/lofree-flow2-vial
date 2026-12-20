@@ -219,6 +219,7 @@ If that fails there is no known way without opening the case, see [hardware.md](
 | Reports that don't fit in the radio's queue, or wait for its identity check | Sent later | Lost. A key can stay down |
 | Damaged radio packets | Given up after 5 ms | Spoil the next packet |
 | Slider off at power-on, no cable | The chip stops | The light can stay on and the slider can't restart it |
+| Breathing light | QMK's curve: dark for longer, rises more steeply. Still 5.9 s | Another curve |
 | Battery light | Fades start from dark | Can flicker for minutes |
 | Media usages `81` to `83` on wireless | Stay media keys | Become power, sleep, wake |
 | Factory tests | None | Some |

@@ -10,6 +10,7 @@ CC=${CC:-$(command -v clang || command -v cc)}
 export CC
 # gcc takes a buffer that a test never reads for a mistake.
 if "$CC" --version | grep -q "Free Software Foundation"; then export CFLAGS="${CFLAGS:-} -Wno-error=maybe-uninitialized"; fi
+tools/build/fetch.sh
 jobs=$(getconf _NPROCESSORS_ONLN)
 
 # In copies, so that the two kinds don't get in each other's way and the sources stay clean.
@@ -18,6 +19,7 @@ rm -rf "$out"
 for kind in plain sanitize; do
   mkdir -p "$out/$kind"
   cp -R tests keyboards "$out/$kind/"
+  ln -s "$(pwd)/vial-qmk" "$out/$kind/vial-qmk" # tests/lights uses QMK's backlight driver
   make -s -C "$out/$kind/tests/keys" keymap_layout.h
 done
 
