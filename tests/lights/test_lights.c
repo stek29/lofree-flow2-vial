@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Lights. A test is named t_<Id>; the letter groups cases that belong together. X_ tests cover general rules.
+// The real backlight driver runs here, on a timer that the tests move by hand: main loop and timer have separate clocks.
+#include <math.h>
+#include <stdio.h>
+#include "board.h"
+#include "hal.h"
+#include "backlight_driver_common.h"
+#include "connection.h"
+#include "flow2_settings.h"
+#include "lights.h"
+#include "sleep_fake.h"
+#include "wireless/module.h"
+
+extern backlight_config_t backlight_config;
+
+// ---- The timer and the three pins ----
+
+GPTDriver               GPTD3;
+static const GPTConfig *timer_config;
+static uint32_t         timer_interval; // 0: stopped
+static uint32_t         ticks;
+
+void gptStart(GPTDriver *gptp, const GPTConfig *config) { (void)gptp; timer_config = config; }
+void gptStartContinuous(GPTDriver *gptp, uint32_t interval) { (void)gptp; timer_interval = interval; }
+void gptStopTimer(GPTDriver *gptp) { (void)gptp; timer_interval = 0; }
+
+static void pins(bool on) {
+    const pin_t all[] = {A6, A7, C8};
+    for (int i = 0; i < 3; i++) gpio_write_pin(all[i], on);
+}
+void backlight_pins_init(void) { gpio_set_pin_output(A6); gpio_set_pin_output(A7); gpio_set_pin_output(C8); pins(false); }
+void backlight_pins_on(void) { pins(true); }
+void backlight_pins_off(void) { pins(false); }
+
+static bool lit(void) {
+    CHECK(pin_level(A6) == pin_level(C8)); CHECK(pin_level(A7) == pin_level(C8));
+    return pin_level(C8) == 1;
+}
+// Ends the cycle that runs, and gives the lit steps of the next whole one.
+static int cycle(void) {
+    if (!timer_interval) return lit() ? 256 : 0;
+    while (ticks % 256 != 255) { ticks++; timer_config->callback(&GPTD3); }
+    int count = 0;
+    for (int i = 0; i < 256; i++) { ticks++; timer_config->callback(&GPTD3); count += lit(); }
+    return count;
+}
+
+// ---- The rule of the breathing curve ----
+
+static int steady_steps(uint32_t value) { // the public formula
+    uint32_t y;
+    if (value <= 5243) {
+        y = value / 9;
+    } else {
+        y = ((value + 10486) << 8) / (10486 + 0xFFFF);
+        y = y * y * y >> 8;
+        if (y > 0xFFFF) y = 0xFFFF;
+    }
+    return y > 256 ? y / 256 : 0;
+}
+static int curve(int n) { return n > 63 ? curve(127 - n) : (int)(255 * pow(n / 63.0, 0.6)); }
+static int breath_steps(int level, int cycle_number) { return steady_steps(curve(cycle_number % 1536 / 12) * level * 64); } // the first cycle is number 1
+
+static const int full[] = {0, 11, 46, 122, 253};
+
+// ---- Starts ----
+
+static void with_light(uint8_t flags, uint8_t byte) { set_saved(flags, 0, 1, 1); saved_backlight = byte; settle(); }
+static void steady(int level) { with_light(0x0B, level << 3 | 7); }
+static void breathing_at(int level) { with_light(0x0D, level << 3 | 7); }
+static void skip(int cycles) { while (cycles--) cycle(); }
+
+// ---- Backlight ----
+
+static void t_B1(void) {
+    const int levels[] = {0, 1, 2, 3, 4, 5, 255};
+    steady(3);
+    for (int i = 0; i < 7; i++) {
+        backlight_set(levels[i]);
+        CHECK(cycle() == full[i < 5 ? i : 4]);
+    }
+}
+static void t_B2(void) { steady(3); CHECK(timer_config->frequency == 1000000); CHECK(timer_interval == 15); CHECK(timer_config->cr2 == 0); CHECK(timer_config->dier == 0); }
+static void t_B3(void) { for (int level = 0; level <= 4; level++) CHECK(steady_steps(16383 * level) == full[level]); }
+static void b4(int level) { breathing_at(level); for (int i = 1; i <= 1560; i++) CHECK(cycle() == breath_steps(level, i)); }
+static void b4_1(void) { b4(1); }
+static void b4_2(void) { b4(2); }
+static void b4_3(void) { b4(3); }
+static void b4_4(void) { b4(4); }
+static void t_B4(void) { CHECK(!in_own_process("  level 1", b4_1)); CHECK(!in_own_process("  level 2", b4_2)); CHECK(!in_own_process("  level 3", b4_3)); CHECK(!in_own_process("  level 4", b4_4)); }
+static void t_B5(void) {
+    const int at[][2] = {{0, 0}, {8, 8}, {16, 18}, {32, 45}, {48, 80}, {63, 122}, {64, 122}, {95, 45}, {127, 0}};
+    int       next    = 0;
+    breathing_at(3);
+    for (int i = 1; i < 1536; i++) {
+        int steps = cycle();
+        if (next < 9 && i / 12 == at[next][0]) { CHECK(steps == at[next][1]); next++; }
+    }
+    CHECK(next == 9);
+}
+static void t_B6(void) {
+    put(K_X1, LF_BLNX); steady(3); CHECK(cycle() == 122);
+    tap(K_X1);
+    for (int i = 0; i < 11; i++) CHECK(cycle() == 0);
+    CHECK(cycle() == 1);
+    int before = 1;
+    for (int i = 13; i < 768; i++) { int steps = cycle(); CHECK(steps >= before); before = steps; }
+    CHECK(before == 122);
+}
+static void t_B7(void) { put(K_X1, LF_BLPV); breathing_at(3); skip(300); CHECK(cycle() < 122); tap(K_X1); CHECK(cycle() == 122); CHECK(cycle() == 122); }
+static void t_B8(void) { put(K_X1, BL_DOWN); breathing_at(3); skip(760); CHECK(cycle() == 122); tap(K_X1); CHECK(cycle() == 46); CHECK(cycle() == breath_steps(2, 763)); CHECK(saved_backlight == 0x17); }
+static void t_B9(void) {
+    breathing_at(3); skip(300); int steps = cycle();
+    backlight_config.breathing = false; // what QMK does for 7806, saved
+    eeconfig_update_backlight(&backlight_config);
+    breathing_disable();
+    CHECK(steps > 0 && steps < 122); skip(100); CHECK(cycle() == steps);
+    put(K_X1, BL_DOWN); tap(K_X1); CHECK(cycle() == 46); // until the level changes: steady, as QMK's switch is off now
+}
+static void b10(uint8_t flags, uint8_t byte, int expected) {
+    set_saved(flags, 0, 1, 1); saved_backlight = byte;
+    start(); run(99); CHECK(cycle() == 0);
+    run(1); CHECK(cycle() == expected);
+}
+static void b10_1(void) { b10(0x0B, 0x1F, 122); }
+static void b10_2(void) { b10(0x0B, 0x1D, 122); }
+static void b10_3(void) { b10(0x0B, 0x17, 46); }
+static void b10_4(void) { b10(0x09, 0x1E, 0); }
+static void t_B10(void) { CHECK(!in_own_process("  1F", b10_1)); CHECK(!in_own_process("  1D", b10_2)); CHECK(!in_own_process("  17", b10_3)); CHECK(!in_own_process("  off", b10_4)); }
+
+static void X_level_0_and_back_while_breathing(void) {
+    put(K_X1, BL_DOWN); put(K_X2, BL_UP); breathing_at(1); skip(400);
+    tap(K_X1); CHECK(cycle() == 0); CHECK(timer_interval == 0); CHECK(!lit());
+    tap(K_X2); CHECK(cycle() == breath_steps(1, 401));
+}
+static void X_off_at_once_and_breathing_from_the_start_again(void) {
+    put(K_X1, LF_BLNX); breathing_at(3); skip(700);
+    tap(K_X1); CHECK(!lit()); CHECK(timer_interval == 0);
+    tap(K_X1); CHECK(cycle() == 122);
+    tap(K_X1); CHECK(cycle() == breath_steps(3, 1));
+}
+static void X_light_stays_dark_before_the_step(void) {
+    put(K_X1, BL_UP); start(); run(50);
+    tap(K_X1); CHECK(cycle() == 0); CHECK(saved_backlight == 0x27);
+    computer_wakes(); CHECK(cycle() == 0);
+    run(60); CHECK(cycle() == 253);
+}
+static void t_W2_our_part(void) {
+    breathing_at(3); CHECK(cycle() == 0);
+    for (int i = 2, before = 0; i < 208; i++) { int steps = cycle(); CHECK(steps >= before); before = steps; }
+}
+
+// ---- Off and on again ----
+
+#define CAPS (pin_level(B8) == 1)
+
+static void t_D1(void) {
+    computer_leds = 2; steady(3);
+    computer_sleeps(true); run(1); // the first pass that sees it
+    run(2999); CHECK(cycle() == 122); CHECK(CAPS);
+    run(2); CHECK(cycle() == 0); CHECK(!CAPS); CHECK(pin_level(B7) == -1);
+}
+static void t_D2(void) { t_D1(); computer_wakes(); run(1); CHECK(cycle() == 122); CHECK(CAPS); CHECK(pin_level(B7) == 0); CHECK(saved_backlight == 0x1F); }
+// Our part: what we do when the sleep part says dark, and at the end of it.
+static void t_D3_our_part(void) {
+    set_slider(WIRELESS); set_saved(0x0B, 1, 1, 1); start(); run(100); radio_connects(); radio_leds(2); run(4000);
+    CHECK(cycle() == 122); CHECK(CAPS);
+    dark = true; lights_dark(); run(1); CHECK(cycle() == 0); CHECK(!CAPS);
+}
+static void t_D4_our_part(void) { t_D3_our_part(); run(1000); dark = false; lights_on(); CHECK(cycle() == 122); CHECK(CAPS); }
+static void t_D7(void) {
+    breathing_at(3); skip(400);
+    computer_sleeps(true); run(3001); CHECK(cycle() == 0);
+    computer_wakes(); CHECK(cycle() == 47); CHECK(breath_steps(3, 401) == 47);
+}
+static void X_wake_up_with_the_slider_on_off(void) { steady(3); set_slider(SLIDER_AT_OFF); computer_wakes(); CHECK(cycle() == 0); }
+static void X_wake_up_with_the_light_switched_off(void) { with_light(0x09, 0x1E); computer_wakes(); CHECK(cycle() == 0); }
+static void X_backlight_key_while_the_computer_sleeps(void) {
+    // The computer doesn't let itself be woken. The level in use is 0, but the step starts from the saved level 3.
+    put(K_X1, BL_UP); steady(3); computer_sleeps(false); run(3010); CHECK(cycle() == 0);
+    tap(K_X1); CHECK(saved_backlight == 0x27);
+}
+
+// ---- Caps Lock ----
+
+static void t_K1(void) { steady(3); for (int leds = 0; leds < 256; leds++) { computer_leds = leds; run(1); CHECK(CAPS == !!(leds & 2)); } }
+static void t_K2(void) {
+    set_slider(WIRELESS); set_saved(0x0B, 1, 1, 1); settle(); radio_leds(2);
+    for (int state = 0; state < 6; state++) { *md_getp_state() = state; *md_getp_indicator() = 2; run(1); CHECK(CAPS == (state == 2)); }
+}
+static void on_bluetooth_with_caps(void) { set_slider(WIRELESS); set_saved(0x0B, 1, 1, 1); settle(); radio_connects(); radio_leds(2); run(1); CHECK(CAPS); }
+static void t_K3(void) { on_bluetooth_with_caps(); dark = true; run(1); CHECK(!CAPS); radio_leds(3); run(1); CHECK(!CAPS); }
+static void t_K4(void) { on_bluetooth_with_caps(); dark = true; run(1); dark = false; run(100); CHECK(!CAPS); }
+static void X_caps_out_with_another_connection(void) { on_bluetooth_with_caps(); connection_switch(CONN_BT1, CONN_BT2, false); run(1); CHECK(!CAPS); radio_connects(); run(1); CHECK(!CAPS); radio_leds(2); run(1); CHECK(CAPS); }
+static void X_caps_shows_the_old_value_after_going_to_usb(void) {
+    computer_leds = 2; on_bluetooth_with_caps(); radio_leds(0); run(1); CHECK(!CAPS);
+    set_slider(WIRED); run(110); CHECK(CAPS);
+}
+
+// ---- Connection light ----
+
+static char     seen[2048];
+static bool     was_on;
+static uint32_t zero;
+
+static void watch_from_here(void) { seen[0] = 0; zero = now_ms() + 1; } // the next pass is 0
+static void look(int pin_now) {
+    if ((pin_now == 1) == was_on) return;
+    was_on = !was_on;
+    snprintf(seen + strlen(seen), 16, "%s%u", seen[0] ? (was_on ? " on" : " off") : (was_on ? "on" : "off"), now_ms() - zero);
+}
+static void watch(uint32_t ms) { while (ms--) { run(1); look(pin_level(B7)); } }
+static void light_did(const char *expected, int line) {
+    if (strcmp(seen, expected)) { printf("  FAIL line %d\n    expected: %s\n    got:      %s\n", line, expected, seen); failures++; }
+}
+#define SEEN(expected) light_did(expected, __LINE__)
+// "on0 off251 on501 ..." for this many blinks, then what follows.
+static const char *blinks(int count, int half, const char *rest) {
+    static char text[2048];
+    text[0] = 0;
+    for (int i = 0; i < count; i++) snprintf(text + strlen(text), 32, "%son%d off%d", i ? " " : "", i ? 2 * half * i + 1 : 0, 2 * half * i + half + 1);
+    return strcat(text, rest);
+}
+static void connected_on(conn_t conn) {
+    set_slider(UNKNOWN); // which leaves the connection alone
+    set_saved(0x0B, conn, conn_is_bluetooth(conn) ? conn : 1, conn);
+    start(); run(100); radio_connects(); run(4000);
+    CHECK(pin_level(B7) == 0);
+    watch_from_here();
+}
+static void lost(conn_t conn) { connected_on(conn); radio_loses(); }
+static void never_found(conn_t conn) { lost(conn); watch(30000); SEEN(blinks(20, 250, "")); CHECK(idle_asked == zero + 10000); CHECK(!lights_waiting()); }
+static void t_N1(void) { never_found(CONN_BT1); }
+static void t_N2(void) { never_found(CONN_BT2); }
+static void t_N3(void) { never_found(CONN_BT3); }
+static void t_N4(void) { never_found(CONN_24G); }
+static void n5(conn_t conn) { lost(conn); watch(2000); SEEN(""); }
+static void n5_bt4(void) { n5(CONN_BT4); }
+static void n5_bt5(void) { n5(CONN_BT5); }
+static void t_N5(void) { CHECK(!in_own_process("  BT4", n5_bt4)); CHECK(!in_own_process("  BT5", n5_bt5)); }
+// The change comes in the same ms as the pass after it, as from a key.
+static void change(conn_t from, conn_t to, bool pair) { set_clock(now_ms() + 1); connection_switch(from, to, pair); set_clock(now_ms() - 1); }
+static void pairing(conn_t conn) { connected_on(conn); change(conn, conn, true); watch(70000); SEEN(blinks(60, 500, "")); CHECK(idle_asked == zero + 60000); }
+static void t_N6(void) { pairing(CONN_BT2); }
+static void t_N7(void) { pairing(CONN_24G); }
+static void t_N8(void) { lost(CONN_BT1); watch(100); radio_connects(); watch(10000); SEEN("on0 off251 on501 off3501"); CHECK(idle_asked == 0); }
+static void t_N9(void) { lost(CONN_BT1); watch(4100); radio_connects(); watch(10000); SEEN(blinks(9, 250, " on4501 off7501")); }
+static void t_N10(void) { connected_on(CONN_BT2); change(CONN_BT2, CONN_BT2, true); watch(2300); radio_connects(); watch(10000); SEEN(blinks(3, 500, " on3001 off6001")); }
+static void t_N11(void) { lost(CONN_BT1); watch(100); radio_connects(); watch(1400); CHECK(was_on); CHECK(!lights_waiting()); watch_from_here(); radio_loses(); watch(800); SEEN("off251 on501 off751"); }
+static void waiting_until_400(void) { lost(CONN_BT1); watch(400); CHECK(!was_on); watch_from_here(); }
+static void t_N12(void) { waiting_until_400(); change(CONN_BT1, CONN_BT2, false); watch(1100); SEEN("on0 off251 on501 off751 on1001"); }
+static void t_N13(void) { waiting_until_400(); change(CONN_BT1, CONN_BT4, false); watch(1000); SEEN("on101 off351 on601 off851"); }
+static void t_N14(void) { waiting_until_400(); radio_connects_to = 0x34; change(CONN_BT1, CONN_BT4, false); watch(9000); SEEN("on101 off3101"); }
+static void n15(uint32_t ms, bool on) { lost(CONN_BT1); watch(ms); CHECK(was_on == on); watch_from_here(); connection_switch(CONN_BT1, CONN_USB, false); watch(5000); SEEN(""); }
+static void n15_on(void) { n15(100, true); }
+static void n15_off(void) { n15(400, false); }
+static void t_N15(void) { CHECK(!in_own_process("  on", n15_on)); CHECK(!in_own_process("  off", n15_off)); }
+static void t_N16(void) { connected_on(CONN_BT1); change(CONN_BT1, CONN_BT1, false); watch(5000); SEEN(""); }
+static void t_N17(void) {
+    lost(CONN_BT1); watch(100); CHECK(was_on); watch_from_here();
+    int writes = high_writes[B7];
+    dark = true; watch(1000); SEEN("off0"); CHECK(high_writes[B7] == writes); // not even for a moment
+    dark = false; watch(500); SEEN("off0 on1000 off1151 on1401"); // the time ran on unseen
+}
+static void t_N18(void) {
+    lost(CONN_BT1);
+    for (int i = 0; i < 40; i++) { watch(1); set_clock(now_ms() + 29); }
+    SEEN("on0 off300 on570 off840 on1110");
+}
+// The choice comes 20 ms before the first pass that writes the light. All times count from that pass.
+static void late_first_pass(bool pair) {
+    connected_on(CONN_BT1); connection_switch(CONN_BT1, CONN_BT2, pair); set_clock(now_ms() + 20); watch_from_here(); watch(70000);
+    SEEN(pair ? blinks(60, 500, "") : blinks(20, 250, "")); CHECK(idle_asked == zero + (pair ? 60000 : 10000));
+}
+static void X_waiting_counts_from_the_first_pass(void) { late_first_pass(false); }
+static void X_pairing_counts_from_the_first_pass(void) { late_first_pass(true); }
+static void X_key_starts_the_time_again_but_not_the_blinking(void) {
+    lost(CONN_BT1); watch(5100);
+    lights_key_event();
+    watch(20000); SEEN(blinks(31, 250, "")); CHECK(idle_asked == zero + 15500); // 15099, at the next check
+}
+static void X_key_while_connected_light_is_on(void) { lost(CONN_BT1); watch(100); radio_connects(); watch(900); lights_key_event(); CHECK(!lights_waiting()); watch(5000); SEEN("on0 off251 on501 off3501"); }
+static void X_clock_over_the_end(void) {
+    set_clock(UINT32_MAX - 4600); lost(CONN_BT1); CHECK(now_ms() > UINT32_MAX - 600);
+    watch(12000); SEEN(blinks(20, 250, ""));
+}
+
+// ---- Erasing ----
+
+static char low[256]; // A8 from 3000 on. Before that the battery light does what it always does.
+static void erase_held_at(uint32_t ms_per_pass) {
+    put(K_X1, EE_CLR); run(0);
+    set_clock(now_ms() - 1); // pressed at 0
+    down(K_X1);
+    seen[0] = 0; zero = now_ms();
+    int shown = -1;
+    uint32_t skipped = ms_per_pass > 1 ? ms_per_pass - 2 : 0; // with 30: passes at 29, 59, ... 3029
+    while (now_ms() - zero < 6000 && !restarted) {
+        set_clock(now_ms() + skipped);
+        skipped = ms_per_pass - 1;
+        run(1);
+        look(pin_level(C8));
+        if (now_ms() - zero < 3000) continue;
+        CHECK(timer_interval == 0); // nothing but the flashing moves the pins
+        CHECK(charge_light == 0);
+        if (low_light != shown) { shown = low_light; snprintf(low + strlen(low), sizeof(low) - strlen(low), " %u:%d", now_ms() - zero, shown); }
+    }
+}
+static void erase_held(void) { erase_held_at(1); }
+static void t_E1(void) { steady(3); erase_held(); SEEN("on3000 off3501 on4001 off4501 on5001"); }
+static void at_10_percent(void) { steady(3); radio_passes(); *md_getp_bat() = 10; set_cable(false); run(3000); }
+static void t_E2(void) { at_10_percent(); erase_held(); CHECK(!strcmp(low, " 3000:95 3501:0 4001:95 4501:0 5001:95")); }
+static void t_E3(void) { at_10_percent(); erase_held(); CHECK(charge_light == 0); }
+static void X_charging_light_off_while_charging(void) { steady(3); gpio_write_pin_low(D2); run(3000); CHECK(charge_light > 0); erase_held(); }
+static void t_E4(void) { steady(3); erase_held(); CHECK(restarted); CHECK(now_ms() - zero == 5500); }
+static void X_erasing_with_a_slow_loop(void) { steady(3); erase_held_at(30); SEEN("on3029 off3569 on4079 off4589 on5099"); CHECK(restarted); CHECK(now_ms() - zero == 5579); }
+static void X_erasing_ends_breathing(void) { breathing_at(3); skip(700); erase_held(); SEEN("on3000 off3501 on4001 off4501 on5001"); CHECK(!is_breathing()); }
+
+#define T(name) {#name, name}
+static const test_t tests[] = {
+    T(t_B1), T(t_B2), T(t_B3), T(t_B4), T(t_B5), T(t_B6), T(t_B7), T(t_B8), T(t_B9), T(t_B10),
+    T(X_level_0_and_back_while_breathing), T(X_off_at_once_and_breathing_from_the_start_again), T(X_light_stays_dark_before_the_step), T(t_W2_our_part),
+    T(t_D1), T(t_D2), T(t_D3_our_part), T(t_D4_our_part), T(t_D7),
+    T(X_wake_up_with_the_slider_on_off), T(X_wake_up_with_the_light_switched_off), T(X_backlight_key_while_the_computer_sleeps),
+    T(t_K1), T(t_K2), T(t_K3), T(t_K4), T(X_caps_out_with_another_connection), T(X_caps_shows_the_old_value_after_going_to_usb),
+    T(t_N1), T(t_N2), T(t_N3), T(t_N4), T(t_N5), T(t_N6), T(t_N7), T(t_N8), T(t_N9), T(t_N10), T(t_N11), T(t_N12), T(t_N13), T(t_N14), T(t_N15),
+    T(t_N16), T(t_N17), T(t_N18), T(X_waiting_counts_from_the_first_pass), T(X_pairing_counts_from_the_first_pass), T(X_key_starts_the_time_again_but_not_the_blinking), T(X_key_while_connected_light_is_on), T(X_clock_over_the_end),
+    T(t_E1), T(t_E2), T(t_E3), T(X_charging_light_off_while_charging), T(t_E4), T(X_erasing_with_a_slow_loop), T(X_erasing_ends_breathing),
+};
+
+int main(void) { return run_tests(tests, ARRAY_SIZE(tests)); }

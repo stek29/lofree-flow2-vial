@@ -1,0 +1,24 @@
+# Files here that were copied or adapted from others. tools/update-vial.sh and the pull request checks look whether the
+# originals in vial-qmk have changed since the commit given here. If one has: see whether the change matters for our file, take it over
+# or not, and put the new commit here.
+# our file | repository | original | commit
+keyboards/lofree/flow2/backlight_flow2.c | vial-qmk | platforms/chibios/drivers/backlight_timer.c | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/radio-link/fake/report.h | vial-qmk | tmk_core/protocol/report.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/radio-link/fake/host_driver.h | vial-qmk | tmk_core/protocol/host_driver.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/radio-link/fake/host.h | vial-qmk | tmk_core/protocol/host.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/radio-link/fake/raw_hid.h | vial-qmk | quantum/raw_hid.h | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/keys/fake/fake_qmk.c | vial-qmk | quantum/backlight/backlight.c | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/keys/fake/fake_qmk.c | vial-qmk | tmk_core/protocol/host.c | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+tests/keys/fake/fake_qmk.c | vial-qmk | quantum/led.c | dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+
+# From Westberry's QMK (qmk_westberry), for the record. An update of Vial doesn't touch these.
+keyboards/lofree/flow2/wireless/lowpower.c | qmk_westberry | keyboards/westberry/wireless/lowpower.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/lowpower.h | qmk_westberry | keyboards/westberry/wireless/lowpower.h | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/lpwr_wb32.c | qmk_westberry | keyboards/westberry/wireless/lpwr_wb32.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/md_raw.c | qmk_westberry | keyboards/westberry/wireless/md_raw.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/module.c | qmk_westberry | keyboards/westberry/wireless/module.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/module.h | qmk_westberry | keyboards/westberry/wireless/module.h | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/smsg.c | qmk_westberry | keyboards/westberry/wireless/smsg.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/wireless/smsg.h | qmk_westberry | keyboards/westberry/wireless/smsg.h | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/connection.c | qmk_westberry | keyboards/westberry/wireless/transport.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d
+keyboards/lofree/flow2/connection.c | qmk_westberry | keyboards/westberry/wireless/wireless.c | a59fa7e7ff4320b875d3c69c5ef14d144ff1256d

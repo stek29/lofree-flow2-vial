@@ -1,0 +1,5 @@
+test_connection
+test_connection_san
+test_main_loop
+test_main_loop_san
+*.dSYM/

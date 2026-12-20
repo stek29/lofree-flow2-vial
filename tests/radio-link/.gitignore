@@ -1,0 +1,7 @@
+test_link
+test_link_san
+test_threads
+test_threads_san
+*.dSYM/
+*.o
+qmk-stub/

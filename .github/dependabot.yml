@@ -1,0 +1,12 @@
+# Once a week: pull requests for a newer Vial and for newer actions. The checks run on them like on any other, and for Vial the
+# summary of the run says what changed for us. Nothing is merged by itself.
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
