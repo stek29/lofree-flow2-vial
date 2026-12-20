@@ -14,7 +14,6 @@ enum lofree_keycodes {
     LF_LOCK = QK_KB_12, // lock the computer
     LF_TEST = QK_KB_13, // a test in stock, does nothing here
     LF_BLNX = QK_KB_14, // next backlight mode
-    LF_BT2F = QK_KB_15, // radio command 62, held: pair Bluetooth 2
     LF_VOIC = QK_KB_16, // voice key
     LF_TBAR = QK_KB_17, // held: touch bar on or off
     LF_BLPV = QK_KB_18, // previous backlight mode

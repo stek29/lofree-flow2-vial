@@ -78,7 +78,6 @@ void combo(uint16_t keycode, bool pressed); // a key without a place in the matr
 //   t80FF65   command to the touch bar                    DFU, RESTART, ERASE, WAKE
 //   mouse01   mouse report over USB: buttons
 //   L4, L0    backlight, P1 all its pins on, and a95 low battery light: only with log_lights
-//   u-up      a report "all keys up" that the connection part gives to USB: only with log_usb
 //   u-stop    USB stopped and off the bus, u-start: on the bus again: only with log_usb
 // Left out: battery and version questions, battery light messages, identity checks, answers.
 //   SAVE      Lofree's four bytes are saved, changed or not: only with log_saves

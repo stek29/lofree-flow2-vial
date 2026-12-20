@@ -275,9 +275,6 @@ static bool key_down(uint16_t pressed, keypos_t key) {
         case LF_VOIC:
             press_voice(pressed, key);
             return false;
-        case LF_BT2F:
-            md_send_devctrl(MD_SND_CMD_DEVCTRL_FORCED_PAIRING_BT);
-            return false;
         case LF_BLNX:
         case LF_BLPV:
             next_light_mode(keycode == LF_BLNX);
@@ -298,13 +295,6 @@ static bool key_down(uint16_t pressed, keypos_t key) {
                 return true;
             }
             press_keys(pressed, key, KC_LEFT_GUI, KC_LEFT_SHIFT, KC_3);
-            return false;
-        case KC_APPLICATION:
-            // Win lock. As in stock it blocks Menu on Mac, not on Windows.
-            if (is_windows() || !keymap_config.no_gui) {
-                return true;
-            }
-            sent_add(pressed, key, SENT_NOTHING);
             return false;
         default:
             if (keycode != pressed) {
@@ -365,10 +355,6 @@ void long_press_reached(uint16_t keycode) {
         return;
     }
     switch (keycode) {
-        case LF_BT2F:
-            md_send_devctrl(MD_SND_CMD_DEVCTRL_FORCED_PAIRING_BT);
-            connection_switch(connection_current(), CONN_BT2, true);
-            break;
         case LF_TBAR:
             touch_bar_toggle();
             break;

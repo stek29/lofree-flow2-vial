@@ -123,7 +123,6 @@ key: LF_2G4 = 32260
 key: LF_MCTL = 32267
 key: LF_LOCK = 32268
 key: LF_BLNX = 32270
-key: LF_BT2F = 32271
 key: LF_VOIC = 32272
 key: LF_TBAR = 32273
 key: LF_BLPV = 32274

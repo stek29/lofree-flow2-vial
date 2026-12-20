@@ -92,13 +92,6 @@ static void t_C8(void) {
     run(1); GOT("rA633 rA652 rNAME rA651 rA69E");
 }
 static void t_C9(void) { on_bluetooth_1(); down(K_FN); down(K_W); GOT("rA632 rA69E"); run(1000); up(K_FN); run(1999); GOT(""); run(1); GOT(PAIR_2); }
-static void t_C10(void) { on_bluetooth_1(); down(K_FN); down(K_LSFT); tap(K_W); GOT("rA662"); CHECK(is_saved(0x0B, 1, 1, 1)); }
-static void t_C11(void) { on_bluetooth_1(); down(K_FN); down(K_LSFT); down(K_W); GOT("rA662"); run(3000); GOT("rA662 " PAIR_2); CHECK(is_saved(0x0B, 2, 2, 2)); }
-static void t_C12(void) {
-    settle(); down(K_FN); down(K_LSFT); down(K_W); GOT("rA662");
-    run(3000); GOT("rA662 " PAIR_2);
-    run(102); GOT("rA611"); CHECK(is_saved(0x0B, 0, 2, 2));
-}
 static void t_C13(void) { put(K_X1, BT_PRF4); on_bluetooth_1(); tap(K_X1); GOT("rA634 rA69E"); CHECK(is_saved(0x0B, 4, 4, 4)); }
 static void t_C14(void) { put(K_X1, OU_USB); on_bluetooth_1(); tap(K_X1); GOT(""); }
 static void t_C15(void) {
@@ -242,7 +235,7 @@ static void t_S6(void) { t_S5(); put(K_X2, KC_VOLU); tap(K_X2); tap(K_X1); GOT("
 static void t_S7(void) { put(K_X1, LF_VOIC); on_bluetooth_1(); down(K_X1); GOT("rA3CF00"); up(K_X1); GOT("rA3CF00"); }
 static void t_S8(void) { put(K_X1, KC_SYSTEM_POWER); settle(); tap(K_X1); GOT("s0081 s0000"); }
 static void t_S9(void) { put(K_X1, KC_APP); settle(); tap(K_X1); GOT("00:65 00:"); default_layer_state = 4; tap(K_X1); GOT("00:65 00:"); }
-static void t_S10(void) { put(K_X1, KC_APP); settle(); keymap_config.no_gui = true; tap(K_X1); GOT(""); default_layer_state = 4; tap(K_X1); GOT("00:65 00:"); }
+static void t_S10(void) { put(K_X1, KC_APP); settle(); keymap_config.no_gui = true; tap(K_X1); GOT("00:65 00:"); default_layer_state = 4; tap(K_X1); GOT("00:65 00:"); } // the lock is for the Windows key only
 static void t_S12(void) { put(K_X1, LF_LOCK); on_windows(); keymap_config.no_gui = true; tap(K_X1); GOT("08: 08:0F 00:0F 00:"); }
 static void t_S13(void) { settle(); down(K_A); down(K_FN); down(K_3); GOT("00:04 01:04 01:04.52"); }
 static void t_S14(void) {
@@ -439,7 +432,7 @@ static void X_hold_starts_no_long_press(void) {
 static const test_t tests[] = {
     T(t_M1_M2), T(t_M3), T(t_M4), T(t_M5), T(t_M6), T(t_M7), T(t_M8), T(t_M9), T(t_M10), T(t_M11),
     T(t_W1), T(t_W2), T(t_W3), T(t_W4), T(t_W5), T(t_W6), T(t_W7), T(t_W8), T(X_system_keys_on_layers_4_and_5),
-    T(t_C1), T(t_C2), T(t_C3), T(t_C4), T(t_C5), T(t_C6), T(t_C7), T(t_C8), T(t_C9), T(t_C10), T(t_C11), T(t_C12), T(t_C13), T(t_C14), T(t_C15),
+    T(t_C1), T(t_C2), T(t_C3), T(t_C4), T(t_C5), T(t_C6), T(t_C7), T(t_C8), T(t_C9), T(t_C13), T(t_C14), T(t_C15),
     T(X_bluetooth_5), T(X_slider_off_ignores_connection_keys),
     T(t_H1), T(t_H2), T(t_H3), T(t_H4), T(t_H5), T(t_H6), T(t_H7), T(X_same_keycode_counts_from_the_first), T(X_long_press_over_the_clock_end),
     T(t_F1), T(t_F2), T(t_F3), T(t_F4), T(t_F5), T(t_F6), T(t_F7), T(t_F8), T(t_F9), T(t_F10), T(t_F11), T(t_F12), T(t_F13), T(t_F14_ours),

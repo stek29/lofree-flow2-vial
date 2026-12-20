@@ -49,7 +49,6 @@ Changes are saved at once. Pairings are kept by the radio. A saved value that do
 | Fn + Space | | 2 s: touch bar on or off |
 | Fn + Home, Fn + End | Page Up, Page Down | |
 | Fn + right Ctrl (Windows) | Menu | |
-| Fn + left Shift + W | Radio command `62`, effect unknown | 3 s: pair Bluetooth 2 |
 | Fn + left Shift + Esc | DFU | |
 | Fn + left Shift + Backspace, or Fn + Backspace + left Shift | | 3 s: [erase the settings](#erasing-the-settings) |
 
@@ -88,7 +87,7 @@ The slider decides between cable and wireless. **Plugging the cable in never cha
 | Off | Stays. Keys are ignored and the lights are off |
 
 - A new position counts after two equal readings, 51 to 102 ms. The slider is compared with the connection all the time, so it also undoes a connection chosen by something else.
-- The connection keys work only with the slider on wireless. The exception is holding Fn + left Shift + W, and on wired the slider takes the keyboard back to USB at once.
+- The connection keys work only with the slider on wireless. On wired the slider takes the keyboard back to USB at once.
 - USB is off while a wireless connection is in use. The computer sees the keyboard unplugged, even with the cable in. It then only charges.
 - Going to USB stops everything for 50 ms. Held keys are released on a connected wireless host and must be pressed again for the computer.
 - Going from USB to wireless, a held key is sent to the new host only together with the next key event.
@@ -219,6 +218,8 @@ If that fails there is no known way without opening the case, see [hardware.md](
 | Reports that don't fit in the radio's queue, or wait for its identity check | Sent later | Lost. A key can stay down |
 | Damaged radio packets | Given up after 5 ms | Spoil the next packet |
 | Slider off at power-on, no cable | The chip stops | The light can stay on and the slider can't restart it |
+| Windows lock | Blocks the Windows key only | Also blocks Menu on Mac |
+| Fn + left Shift + W | Nothing | Radio command `62` (effect unknown), held: pair Bluetooth 2 |
 | Breathing light | QMK's curve: dark for longer, rises more steeply. Still 5.9 s | Another curve |
 | Battery light | Fades start from dark | Can flicker for minutes |
 | Media usages `81` to `83` on wireless | Stay media keys | Become power, sleep, wake |
@@ -233,5 +234,4 @@ Copied from stock, or not solved:
 - A key let go at just the wrong moment while waking, within about 5 ms, stays down on the host until the next key.
 - Slider to wireless while the computer sleeps: the backlight stays off until the next sleep.
 - Change to USB without a computer while the connection light is on: the light stays on.
-- The Windows lock also blocks the Menu key on Mac, and doesn't block it on Windows.
 - Not tried on a keyboard yet: sleep on low battery, battery life, erasing the settings.

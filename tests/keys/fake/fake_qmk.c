@@ -332,16 +332,6 @@ static void send_extra(uint8_t id, uint16_t usage, uint16_t *last) {
 void host_consumer_send(uint16_t usage) { send_extra(REPORT_ID_CONSUMER, usage, &last_media); }
 void host_system_send(uint16_t usage) { send_extra(REPORT_ID_SYSTEM, usage, &last_system); }
 
-// Only the connection part calls these two, for its "all keys up". USB stops before they leave.
-void host_keyboard_send(report_keyboard_t *report) {
-    (void)report;
-    if (log_usb) add("u-up");
-}
-void host_nkro_send(report_nkro_t *report) {
-    (void)report;
-    if (log_usb) add("u-up");
-}
-
 // ---- Caps Lock light, as in QMK's led.c ----
 
 static uint8_t last_leds;

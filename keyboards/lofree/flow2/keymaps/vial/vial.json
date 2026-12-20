@@ -23,7 +23,7 @@
         {"name": "Lock", "title": "Lock the computer", "shortName": "LF_LOCK"},
         {"name": "-13", "title": "Unused", "shortName": "LF_13"},
         {"name": "Light next", "title": "Next backlight mode", "shortName": "LF_BLNX"},
-        {"name": "BT 2 force", "title": "Radio command 62, hold 3 s to pair Bluetooth 2", "shortName": "LF_BT2F"},
+        {"name": "-15", "title": "Unused", "shortName": "LF_15"},
         {"name": "Voice", "title": "Voice key", "shortName": "LF_VOIC"},
         {"name": "Touch bar", "title": "Hold 2 s: touch bar on or off", "shortName": "LF_TBAR"},
         {"name": "Light prev", "title": "Previous backlight mode", "shortName": "LF_BLPV"},

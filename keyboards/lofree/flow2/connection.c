@@ -64,14 +64,6 @@ static void route_to_usb(void) {
 }
 
 void connection_usb_off(void) {
-    if (USB_DRIVER.state == USB_ACTIVE) {
-        // As in stock. They never reach the computer, because USB stops at once.
-        report_keyboard_t no_keys = {0};
-        report_nkro_t     no_nkro = {0};
-
-        host_keyboard_send(&no_keys);
-        host_nkro_send(&no_nkro);
-    }
     usbStop(&USB_DRIVER);
     usbDisconnectBus(&USB_DRIVER);
 }

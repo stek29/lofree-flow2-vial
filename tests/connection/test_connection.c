@@ -68,7 +68,7 @@ static void change(conn_t from, conn_t to, bool pair) {
     radio_passes();
 
     char expected[256];
-    snprintf(expected, sizeof(expected), "%s%s", from == CONN_USB && to != CONN_USB ? "u-up u-up u-stop " : from != CONN_USB && to == CONN_USB ? A1(NONE) " " A1(NONE) " u-start " : "", packets[pair][to]);
+    snprintf(expected, sizeof(expected), "%s%s", from == CONN_USB && to != CONN_USB ? "u-stop " : from != CONN_USB && to == CONN_USB ? A1(NONE) " " A1(NONE) " u-start " : "", packets[pair][to]);
     GOT(expected);
     CHECK(connection_current() == to);
     CHECK(is_saved(0x0B, to, conn_is_bluetooth(to) ? to : 3, to == CONN_USB ? 3 : to));
@@ -161,7 +161,7 @@ static void X_from_usb_to_the_stored_connection(void) {
     log_usb        = true;
     connection_switch(CONN_USB, CONN_BT2, false);
     radio_passes();
-    GOT("u-up u-up u-stop rA632 rA69E");
+    GOT("u-stop rA632 rA69E");
     CHECK(host_get_driver() == &radio_host_driver); CHECK(*md_getp_state() == 2); CHECK(*md_getp_indicator() == 2);
 }
 static void X_protocol_becomes_report_once(void) {
@@ -356,7 +356,7 @@ static void t_W1(void) {
     while (connection_current() == CONN_USB && now_ms() - zero < 200) run(1);
     CHECK(now_ms() - zero >= 51); CHECK(now_ms() - zero <= 103);
     CHECK(is_saved(0x0B, 1, 1, 1)); CHECK(bus_low); CHECK(fake_usb.state == USB_STOP); CHECK(host_get_driver() == &radio_host_driver);
-    GOT("u-up u-up u-stop rA631 rA69E");
+    GOT("u-stop rA631 rA69E");
     run(1); CHECK(pin_level(B8) == 0);
     tap(K_S); up(K_A);
     GOT(A1("041600000000") " " A1("040000000000") " " A1(NONE));
@@ -387,7 +387,7 @@ static void t_W5(void) {
     down(K_A); GOT(A1("040000000000"));
     set_slider(WIRED); run(400); GOT("u-start rA611 t800065 rA611");
     up(K_A); forget(); // at most an empty report
-    set_slider(WIRELESS); run(110); GOT("u-up u-up u-stop rA631 rA69E");
+    set_slider(WIRELESS); run(110); GOT("u-stop rA631 rA69E");
     tap(K_S); GOT(A1("001600000000") " " A1(NONE));
 }
 static void t_W6(void) {

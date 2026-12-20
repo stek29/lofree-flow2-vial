@@ -141,7 +141,6 @@ void places(void) {
     SHOW("key: LF_MCTL", LF_MCTL);
     SHOW("key: LF_LOCK", LF_LOCK);
     SHOW("key: LF_BLNX", LF_BLNX);
-    SHOW("key: LF_BT2F", LF_BT2F);
     SHOW("key: LF_VOIC", LF_VOIC);
     SHOW("key: LF_TBAR", LF_TBAR);
     SHOW("key: LF_BLPV", LF_BLPV);
