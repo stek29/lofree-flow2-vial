@@ -162,18 +162,18 @@ static void t_W2_our_part(void) {
 #define MINUTE_MS MINUTE
 static void choose(int n) { via_set_layout_options_kb((uint32_t)n << 5); }
 
-static void t_I1(void) { // steady, breathing from the brightest, off, and back with a key
+static void t_I1(void) { // steady, the wave with the top band at its brightest, off, and back with a key
     steady(3); tap(K_A); run(MINUTE - 1); CHECK(cycle() == 122); CHECK(!is_breathing());
-    run(1); CHECK(is_breathing());
-    for (int i = 769; i < 1536 + 769; i++) CHECK(cycle() == breath_steps(3, i));
+    run(1); CHECK(is_breathing()); CHECK(backlight_is_wave());
+    for (int i = 769; i < 1536 + 769; i++) { int s[3]; band_cycle(s); for (int b = 0; b < 3; b++) CHECK(s[b] == wave_steps(3, i, b)); }
     run(4 * MINUTE - 1); CHECK(is_breathing()); run(1); CHECK(cycle() == 0); CHECK(timer_interval == 0);
     run(10 * MINUTE); CHECK(cycle() == 0);
-    forget(); tap(K_A); CHECK(cycle() == 122); CHECK(!is_breathing()); GOT("00:04 00:"); CHECK(saved_backlight == 0x1F);
+    forget(); tap(K_A); CHECK(cycle() == 122); CHECK(!is_breathing()); CHECK(!backlight_is_wave()); GOT("00:04 00:"); CHECK(saved_backlight == 0x1F);
 }
 static void t_I2(void) { steady(3); tap(K_A); run(2 * MINUTE); CHECK(is_breathing()); touch(25); run(5); CHECK(cycle() == 122); } // the touch bar
 static void t_I3(void) { // breathing chosen by hand goes on and then goes off. It comes back bright
     breathing_at(3); tap(K_A); run(2 * MINUTE); CHECK(cycle() == breath_steps(3, 1));
-    run(3 * MINUTE); CHECK(cycle() == 0); tap(K_A); CHECK(cycle() == breath_steps(3, 769));
+    CHECK(!backlight_is_wave()); run(3 * MINUTE); CHECK(cycle() == 0); tap(K_A); CHECK(cycle() == breath_steps(3, 769));
 }
 static void t_I4(void) { with_light(0x09, 0x1E); tap(K_A); run(2 * MINUTE); CHECK(!is_breathing()); CHECK(cycle() == 0); run(4 * MINUTE); tap(K_A); CHECK(cycle() == 0); } // mode off
 static void t_I5(void) { steady(3); down(K_A); run(6 * MINUTE); CHECK(cycle() == 122); up(K_A); run(MINUTE - 1); CHECK(!is_breathing()); run(2); CHECK(is_breathing()); } // a held key

@@ -19,7 +19,7 @@
 #define IDLE_CHOICE_SHIFT 5
 #define IDLE_CHOICE_MASK 3
 static const struct {
-    uint32_t breathe_ms;
+    uint32_t wave_ms;
     uint32_t dark_ms;
 } idle_choices[] = {
     {1 * 60000, 5 * 60000},
@@ -33,8 +33,8 @@ static const struct {
 
 static bool first_light_done;
 
-// On USB the keyboard never sleeps, so without use the backlight first breathes and then goes off. Nothing of this is saved.
-typedef enum { IDLE_NOT, IDLE_BREATHING, IDLE_DARK } idle_t;
+// On USB the keyboard never sleeps, so without use a steady backlight first becomes the wave, and then all goes off. Nothing of this is saved.
+typedef enum { IDLE_NOT, IDLE_WAVE, IDLE_DARK } idle_t;
 
 static idle_t   idle;
 static uint8_t  idle_choice;
@@ -65,19 +65,21 @@ static void start_breathing(bool as_wave) {
 }
 
 void lights_show_mode(void) {
+    // QMK has a switch of its own, and both must say breathing.
+    bool breathing_chosen = flow2_settings.light_mode == LIGHT_MODE_BREATHING && is_backlight_breathing();
+
     if (!first_light_done) {
         lights_dark();
     } else if (flow2_settings.light_mode == LIGHT_MODE_OFF) {
         show_steady(0);
     } else if (idle == IDLE_DARK) {
         show_steady(0);
-    } else if (flow2_settings.light_mode == LIGHT_MODE_WAVE) {
+    } else if (flow2_settings.light_mode == LIGHT_MODE_WAVE || (idle == IDLE_WAVE && !breathing_chosen)) {
         if (!is_breathing() || !backlight_is_wave()) {
             start_breathing(true);
         }
         backlight_set(get_backlight_level());
-    } else if (idle == IDLE_BREATHING || (flow2_settings.light_mode == LIGHT_MODE_BREATHING && is_backlight_breathing())) {
-        // QMK has a switch of its own, and both must say breathing.
+    } else if (breathing_chosen) {
         if (!is_breathing() || backlight_is_wave()) {
             start_breathing(false);
         }
@@ -121,14 +123,14 @@ static void idle_pass(void) {
     }
 
     uint32_t elapsed    = MIN(timer_elapsed32(idle_since), last_input_activity_elapsed()); // the second is also what sleep counts
-    uint32_t breathe_ms = idle_choices[idle_choice].breathe_ms;
+    uint32_t wave_ms    = idle_choices[idle_choice].wave_ms;
     uint32_t dark_ms    = idle_choices[idle_choice].dark_ms;
     idle_t   now        = IDLE_NOT;
 
     if (dark_ms && elapsed >= dark_ms) {
         now = IDLE_DARK;
-    } else if (breathe_ms && elapsed >= breathe_ms) {
-        now = IDLE_BREATHING;
+    } else if (wave_ms && elapsed >= wave_ms) {
+        now = IDLE_WAVE;
     }
     if (now != idle) {
         idle        = now;

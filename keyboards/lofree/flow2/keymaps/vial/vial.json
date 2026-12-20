@@ -32,7 +32,7 @@
     ],
     "layouts": {
         "labels": [
-            ["Backlight without use, wired", "1 min breathing, 5 min off", "5 min breathing, 15 min off", "5 min off", "never"],
+            ["Backlight without use, wired", "1 min wave, 5 min off", "5 min wave, 15 min off", "5 min off", "never"],
             ["Touch bar: hold after", "100 ms", "50 ms", "75 ms", "150 ms", "200 ms", "300 ms", "500 ms", "never"],
             ["Touch bar: tap may move", "7 steps", "3 steps", "5 steps", "10 steps"]
         ],

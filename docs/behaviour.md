@@ -144,13 +144,13 @@ A chip that stops and hears nothing can't be flashed. So:
 | Charging | Fades slowly while charging, steady when the battery is full |
 | Low battery | Without the cable: fades at 6 to 20 %, blinks twice a second at 5 % or less |
 
-**Without use, on USB:** after 1 minute steady light changes to breathing (breathing and the wave go on), after 5 minutes the backlight goes off. Any key or touch brings it back, and the key is typed.
+**Without use, on USB:** after 1 minute steady light changes to the wave (breathing and the wave go on as they are), after 5 minutes the backlight goes off. Any key or touch brings it back, and the key is typed.
 The time is the one that sleep counts on wireless. A held key and the computer waking up count as use. The other lights stay as they are. Vial's **Layout** tab has the choices:
 
-| Backlight without use, wired | Breathing after | Off after |
+| Backlight without use, wired | Wave after | Off after |
 |---|---|---|
-| 1 min breathing, 5 min off (default) | 1 min | 5 min |
-| 5 min breathing, 15 min off | 5 min | 15 min |
+| 1 min wave, 5 min off (default) | 1 min | 5 min |
+| 5 min wave, 15 min off | 5 min | 15 min |
 | 5 min off | | 5 min |
 | never | | |
 
@@ -230,7 +230,7 @@ If that fails there is no known way without opening the case, see [hardware.md](
 | Slider off at power-on, no cable | The chip stops | The light can stay on and the slider can't restart it |
 | Windows lock | Blocks the Windows key only | Also blocks Menu on Mac |
 | Fn + left Shift + W | Nothing | Radio command `62` (effect unknown), held: pair Bluetooth 2 |
-| Backlight without use, wired | Breathes, then goes off. Can be set | Stays on |
+| Backlight without use, wired | The wave, then off. Can be set | Stays on |
 | Wave mode | Yes | No |
 | Breathing light | QMK's curve: dark for longer, rises more steeply. Still 5.9 s | Another curve |
 | Battery light | Fades start from dark | Can flicker for minutes |
