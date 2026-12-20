@@ -60,6 +60,8 @@ void settings_reset_pass(void) { call("erase"); }
 void md_main_task(void) { call("question"); }
 void connection_computer_pass(void) { call("computer"); }
 void touch_bar_task(void) { call("touch-bar"); }
+void touch_bar_set_options(uint32_t value) { (void)value; }
+void lights_set_options(uint32_t value) { (void)value; }
 void sleep_start(void) {}
 void sleep_slider_pass(void) { call("slider-off"); }
 

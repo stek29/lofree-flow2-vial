@@ -151,6 +151,50 @@ static void t_W2_our_part(void) {
     for (int i = 2, before = 0; i < 208; i++) { int steps = cycle(); CHECK(steps >= before); before = steps; }
 }
 
+// ---- Without use, on USB ----
+
+#define MINUTE 60000
+static void choose(int n) { via_set_layout_options_kb((uint32_t)n << 5); }
+
+static void t_I1(void) { // steady, breathing from the brightest, off, and back with a key
+    steady(3); tap(K_A); run(MINUTE - 1); CHECK(cycle() == 122); CHECK(!is_breathing());
+    run(1); CHECK(is_breathing());
+    for (int i = 769; i < 1536 + 769; i++) CHECK(cycle() == breath_steps(3, i));
+    run(4 * MINUTE - 1); CHECK(is_breathing()); run(1); CHECK(cycle() == 0); CHECK(timer_interval == 0);
+    run(10 * MINUTE); CHECK(cycle() == 0);
+    forget(); tap(K_A); CHECK(cycle() == 122); CHECK(!is_breathing()); GOT("00:04 00:"); CHECK(saved_backlight == 0x1F);
+}
+static void t_I2(void) { steady(3); tap(K_A); run(2 * MINUTE); CHECK(is_breathing()); touch(25); run(5); CHECK(cycle() == 122); } // the touch bar
+static void t_I3(void) { // breathing chosen by hand goes on and then goes off. It comes back bright
+    breathing_at(3); tap(K_A); run(2 * MINUTE); CHECK(cycle() == breath_steps(3, 1));
+    run(3 * MINUTE); CHECK(cycle() == 0); tap(K_A); CHECK(cycle() == breath_steps(3, 769));
+}
+static void t_I4(void) { with_light(0x09, 0x1E); tap(K_A); run(2 * MINUTE); CHECK(!is_breathing()); CHECK(cycle() == 0); run(4 * MINUTE); tap(K_A); CHECK(cycle() == 0); } // mode off
+static void t_I5(void) { steady(3); down(K_A); run(6 * MINUTE); CHECK(cycle() == 122); up(K_A); run(MINUTE - 1); CHECK(!is_breathing()); run(2); CHECK(is_breathing()); } // a held key
+static void t_I6(void) { steady(3); choose(3); tap(K_A); run(20 * MINUTE); CHECK(cycle() == 122); choose(0); run(1); CHECK(cycle() == 0); choose(3); run(1); CHECK(cycle() == 122); }
+static void t_I7(void) {
+    steady(3); choose(1); tap(K_A); run(5 * MINUTE - 1); CHECK(!is_breathing()); run(1); CHECK(is_breathing()); run(10 * MINUTE); CHECK(cycle() == 0);
+    choose(2); tap(K_A); run(5 * MINUTE - 1); CHECK(cycle() == 122); run(1); CHECK(cycle() == 0);
+}
+static void t_I8(void) { // wireless has its sleep
+    set_slider(WIRELESS); set_saved(0x0B, 1, 1, 1); settle(); radio_connects(); run(6 * MINUTE); CHECK(cycle() == 122); CHECK(!is_breathing());
+}
+static void t_I9(void) { // the computer sleeps meanwhile. Waking it up counts as use
+    steady(3); tap(K_A); run(6 * MINUTE); computer_sleeps(true); run(4000); computer_wakes(); run(1); CHECK(cycle() == 122);
+    run(MINUTE); CHECK(is_breathing());
+}
+static void t_I10(void) { // the battery lights don't care
+    steady(3); run(3000); CHECK(charge_light == 255); run(6 * MINUTE); CHECK(cycle() == 0); CHECK(charge_light == 255);
+    gpio_write_pin_low(D2); int low = 255, high = 0;
+    for (int i = 0; i < 6000; i++) { run(1); if (i > 100) { low = MIN(low, charge_light); high = MAX(high, charge_light); } }
+    CHECK(low < 5 && high > 250); CHECK(cycle() == 0);
+}
+static void t_I11(void) { // light keys while it is dark
+    put(K_X1, BL_DOWN); put(K_X2, LF_BLNX); steady(3); tap(K_A); run(6 * MINUTE); tap(K_X1); CHECK(cycle() == 46);
+    run(6 * MINUTE); tap(K_X2); CHECK(cycle() == breath_steps(2, 1));
+}
+static void X_idle_while_dark_by_the_sleep_part(void) { steady(3); tap(K_A); run(2 * MINUTE); dark = true; lights_dark(); run(5 * MINUTE); CHECK(cycle() == 0); dark = false; lights_on(); run(1); CHECK(cycle() == 122); }
+
 // ---- Off and on again ----
 
 #define CAPS (pin_level(B8) == 1)
@@ -321,6 +365,7 @@ static void X_erasing_ends_breathing(void) { breathing_at(3); skip(700); erase_h
 static const test_t tests[] = {
     T(t_B1), T(t_B2), T(t_B3), T(t_B4), T(t_B5), T(t_B6), T(t_B7), T(t_B8), T(t_B9), T(t_B10),
     T(X_level_0_and_back_while_breathing), T(X_off_at_once_and_breathing_from_the_start_again), T(X_light_stays_dark_before_the_step), T(t_W2_our_part),
+    T(t_I1), T(t_I2), T(t_I3), T(t_I4), T(t_I5), T(t_I6), T(t_I7), T(t_I8), T(t_I9), T(t_I10), T(t_I11), T(X_idle_while_dark_by_the_sleep_part),
     T(t_D1), T(t_D2), T(t_D3_our_part), T(t_D4_our_part), T(t_D7),
     T(X_wake_up_with_the_slider_on_off), T(X_wake_up_with_the_light_switched_off), T(X_backlight_key_while_the_computer_sleeps),
     T(t_K1), T(t_K2), T(t_K3), T(t_K4), T(X_caps_out_with_another_connection), T(X_caps_shows_the_old_value_after_going_to_usb),

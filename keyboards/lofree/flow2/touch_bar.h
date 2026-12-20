@@ -60,6 +60,7 @@ void touch_bar_send_value(uint8_t n); // limited to 0xF0
 void touch_bar_init(void);   // after settings, pins, lights, slider and radio are set up
 void touch_bar_task(void);   // every round of the main loop
 void touch_bar_toggle(void); // Fn+Space held for 2 s
+void touch_bar_set_options(uint32_t value); // the saved layout options of Vial, bits 0 to 4
 
 // The connection changes: the tap key is released in the next touch_bar_task(), not at once, as this can be called in the middle of
 // QMK's handling of a key. Returns true if it is down.

@@ -93,6 +93,12 @@ void housekeeping_task_kb(void) {
     sleep_slider_pass();
 }
 
+// QMK calls this at start-up and at each change in Vial's Layout tab, with the saved byte.
+void via_set_layout_options_kb(uint32_t value) {
+    touch_bar_set_options(value);
+    lights_set_options(value);
+}
+
 // ---- For the battery light ----
 
 uint8_t battery_light_level(void) {

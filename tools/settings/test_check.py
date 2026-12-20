@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check
 
-PLACES = {"keymap, start": "41", "knob, start": "941", "layout option 1, choices": "a | b"}
+PLACES = {"keymap, start": "41", "knob, start": "941", "layout option at bit 0, choices": "a | b"}
 SAVED = check.save("000002", None, PLACES)
 
 
@@ -46,6 +46,17 @@ class Check(unittest.TestCase):
             return check.built(compiled, json.dumps({"layouts": {"labels": [label]}}))
         self.assertEqual(vial("Hold", "a", "b"), vial("Hold after", "a", "b"))
         self.assertNotEqual(vial("Hold", "a", "b"), vial("Hold", "b", "a"))
+
+    def test_choices_are_named_by_their_bits(self):
+        compiled = "".join(f"place {i} = {i}\n" for i in range(50)) + "keymap, start = 41\nlayout options, bytes = 1\n"
+        def vial(*labels):
+            return check.built(compiled, json.dumps({"layouts": {"labels": labels}}))
+        old, new = vial(["A", *"abcde"], ["B", *"xyz"]), vial("New", ["A", *"abcde"], ["B", *"xyz"])
+        self.assertEqual(new, {**old, "layout option at bit 5, choices": "off | on"})
+        self.assertEqual(old["layout option at bit 2, choices"], "a | b | c | d | e")
+        self.assertNotEqual(vial(["B", *"xyz"], ["A", *"abcde"]), old)
+        with self.assertRaisesRegex(check.Problem, "don't fit"):
+            vial(*[["C", *"abcde"]] * 3)
 
     def test_incomplete_list(self):
         with self.assertRaisesRegex(check.Problem, "incomplete"):

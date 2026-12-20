@@ -21,6 +21,9 @@ void lights_first_light(void);
 // Call on every pass of the main loop, after connection_pass(). Not before the step.
 void lights_pass(void);
 
+// The saved layout options of Vial: when the backlight breathes and goes off without use, on USB only.
+void lights_set_options(uint32_t value);
+
 // ---- For the keys ----
 
 // The backlight as the mode and level in use say. Breathing goes on from where it was.

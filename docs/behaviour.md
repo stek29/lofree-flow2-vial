@@ -113,7 +113,7 @@ Bluetooth 4 and 5 exist but are on no key. They have no light. While one of them
 | Slider off, no cable | Stops after about 0.26 s | Slider or cable, with a full restart |
 | Slider off, cable in | Lights off, keys ignored | Slider, with a full restart |
 | Battery at 3 % or less, no cable, 10 s without use | Stops | Only the cable |
-| Wired, computer awake | Never sleeps | |
+| Wired, computer awake | Never sleeps. The backlight goes off, see [Lights](#lights) | Any use |
 | Wired, computer asleep for 3 s | Lights off | A key or a slide wakes the computer, if it allows that |
 
 - The key that wakes the keyboard is typed. Lights and connection come back after 0.2 s.
@@ -144,7 +144,17 @@ A chip that stops and hears nothing can't be flashed. So:
 | Charging | Fades slowly while charging, steady when the battery is full |
 | Low battery | Without the cable: fades at 6 to 20 %, blinks twice a second at 5 % or less |
 
-The backlight has no time-out of its own. It goes off with sleep and comes back with the saved level. A saved level of 0 becomes 2 at the next start.
+**Without use, on USB:** after 1 minute steady light changes to breathing, after 5 minutes the backlight goes off. Any key or touch brings it back, and the key is typed.
+The time is the one that sleep counts on wireless. A held key and the computer waking up count as use. The other lights stay as they are. Vial's **Layout** tab has the choices:
+
+| Backlight without use, wired | Breathing after | Off after |
+|---|---|---|
+| 1 min breathing, 5 min off (default) | 1 min | 5 min |
+| 5 min breathing, 15 min off | 5 min | 15 min |
+| 5 min off | | 5 min |
+| never | | |
+
+On wireless the backlight goes off with sleep and comes back with the saved level. A saved level of 0 becomes 2 at the next start.
 
 ## Battery
 
@@ -220,6 +230,7 @@ If that fails there is no known way without opening the case, see [hardware.md](
 | Slider off at power-on, no cable | The chip stops | The light can stay on and the slider can't restart it |
 | Windows lock | Blocks the Windows key only | Also blocks Menu on Mac |
 | Fn + left Shift + W | Nothing | Radio command `62` (effect unknown), held: pair Bluetooth 2 |
+| Backlight without use, wired | Breathes, then goes off. Can be set | Stays on |
 | Breathing light | QMK's curve: dark for longer, rises more steeply. Still 5.9 s | Another curve |
 | Battery light | Fades start from dark | Can flicker for minutes |
 | Media usages `81` to `83` on wireless | Stay media keys | Become power, sleep, wake |

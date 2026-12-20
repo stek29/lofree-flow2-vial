@@ -40,8 +40,13 @@ def built(places, vial):
     out = read(places)
     if len(out) < 50 or "keymap, start" not in out:
         raise Problem("the build's list of places is incomplete (build/out/places.txt)")
-    for i, label in enumerate(json.loads(vial)["layouts"]["labels"]):
-        out[f"layout option {i + 1}, choices"] = " | ".join(label[1:]) if isinstance(label, list) else "off | on"
+    bit = 0
+    for label in reversed(json.loads(vial)["layouts"]["labels"]):  # the last one is in the lowest bits
+        choices = label[1:] if isinstance(label, list) else ["off", "on"]
+        out[f"layout option at bit {bit}, choices"] = " | ".join(choices)
+        bit += (len(choices) - 1).bit_length()
+    if bit > 8 * int(out.get("layout options, bytes", 1)):
+        raise Problem("the choices in the Layout tab don't fit in the saved layout options")
     return out
 
 

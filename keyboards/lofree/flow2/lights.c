@@ -14,7 +14,31 @@
 #define WAITING_TIME_MS 10000
 #define PAIRING_TIME_MS 60000
 
+// Bits 5 and 6 of the saved layout options, in the order of vial.json. 0: never.
+#define IDLE_CHOICE_SHIFT 5
+#define IDLE_CHOICE_MASK 3
+static const struct {
+    uint32_t breathe_ms;
+    uint32_t dark_ms;
+} idle_choices[] = {
+    {1 * 60000, 5 * 60000},
+    {5 * 60000, 15 * 60000},
+    {0, 5 * 60000},
+    {0, 0},
+};
+
+// Half a breath of QMK's driver: from dark to the brightest.
+#define HALF_BREATH_STEPS (get_breathing_period() * 256 / 2)
+
 static bool first_light_done;
+
+// On USB the keyboard never sleeps, so without use the backlight first breathes and then goes off. Nothing of this is saved.
+typedef enum { IDLE_NOT, IDLE_BREATHING, IDLE_DARK } idle_t;
+
+static idle_t   idle;
+static uint8_t  idle_choice;
+static uint32_t idle_since;  // not idle before this, whatever QMK's time of the last use says
+static bool     from_bright; // the next breathing starts at the brightest, not from dark
 
 // ---- Backlight ----
 //
@@ -29,15 +53,26 @@ static void show_steady(uint8_t level) {
     backlight_set(level);
 }
 
+static void start_breathing(void) {
+    breathing_enable(); // from the start, which is dark
+    if (from_bright) {
+        for (uint16_t i = 0; i < HALF_BREATH_STEPS; i++) {
+            breathing_task();
+        }
+    }
+}
+
 void lights_show_mode(void) {
     if (!first_light_done) {
         lights_dark();
     } else if (flow2_settings.light_mode == LIGHT_MODE_OFF) {
         show_steady(0);
-    } else if (flow2_settings.light_mode == LIGHT_MODE_BREATHING && is_backlight_breathing()) {
+    } else if (idle == IDLE_DARK) {
+        show_steady(0);
+    } else if (idle == IDLE_BREATHING || (flow2_settings.light_mode == LIGHT_MODE_BREATHING && is_backlight_breathing())) {
         // QMK has a switch of its own, and both must say breathing.
         if (!is_breathing()) {
-            breathing_enable(); // from the start, which is dark
+            start_breathing();
         }
         backlight_set(get_backlight_level());
     } else {
@@ -45,12 +80,59 @@ void lights_show_mode(void) {
     }
 }
 
+static void idle_start_again(void) {
+    idle       = IDLE_NOT;
+    idle_since = timer_read32();
+}
+
 void lights_new_mode(void) {
+    idle_start_again();
     show_steady(0);
     lights_show_mode();
 }
 
+void lights_set_options(uint32_t value) {
+    idle_choice = value >> IDLE_CHOICE_SHIFT & IDLE_CHOICE_MASK;
+}
+
+static bool key_held(void) {
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        if (matrix_get_row(row)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void idle_pass(void) {
+    if (sleep_is_dark()) {
+        idle_start_again(); // shown by lights_on()
+        return;
+    }
+    if (connection_current() != CONN_USB || key_held()) {
+        idle_since = timer_read32();
+    }
+
+    uint32_t elapsed    = MIN(timer_elapsed32(idle_since), last_input_activity_elapsed()); // the second is also what sleep counts
+    uint32_t breathe_ms = idle_choices[idle_choice].breathe_ms;
+    uint32_t dark_ms    = idle_choices[idle_choice].dark_ms;
+    idle_t   now        = IDLE_NOT;
+
+    if (dark_ms && elapsed >= dark_ms) {
+        now = IDLE_DARK;
+    } else if (breathe_ms && elapsed >= breathe_ms) {
+        now = IDLE_BREATHING;
+    }
+    if (now != idle) {
+        idle        = now;
+        from_bright = true;
+        lights_show_mode();
+        from_bright = false;
+    }
+}
+
 void lights_first_light(void) {
+    idle_start_again();
     first_light_done = true;
     if (!sleep_is_dark()) {
         backlight_init(); // the saved level. With the slider on off the one in use may already be 0 for the coming stop
@@ -168,6 +250,7 @@ void lights_start(void) {
 }
 
 void lights_pass(void) {
+    idle_pass();
     pattern_pass();
     if (sleep_is_dark()) {
         gpio_write_pin_low(LIGHTS_PIN_CONNECTION);
@@ -182,6 +265,7 @@ void lights_off(void) {
 void lights_on(void) {
     gpio_set_pin_output(LIGHTS_PIN_CONNECTION);
     gpio_write_pin_low(LIGHTS_PIN_CONNECTION);
+    idle_start_again();
     if (is_backlight_enabled() && !sleep_is_slider_dark()) {
         lights_show_mode();
     } else {

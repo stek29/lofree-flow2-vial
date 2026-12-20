@@ -117,6 +117,10 @@ void     keyboard_post_init_user(void);
 void     housekeeping_task_kb(void);
 uint32_t last_matrix_activity_time(void);
 uint32_t last_input_activity_elapsed(void);
+#ifndef MIN // QMK's util.h
+#    define MIN(a, b) ((a) < (b) ? (a) : (b))
+#    define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
 void     last_matrix_activity_trigger(void);
 
 // ---- Host ----

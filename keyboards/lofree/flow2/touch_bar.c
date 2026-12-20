@@ -391,8 +391,7 @@ void touch_bar_task(void) {
 void encoder_driver_init(void) {}
 void encoder_driver_task(void) {}
 
-// QMK calls this at start-up and at each change in Vial, with the saved byte.
-void via_set_layout_options_kb(uint32_t value) {
+void touch_bar_set_options(uint32_t value) {
     hold_ms   = hold_choices[value >> 2 & 7];
     tap_range = range_choices[value & 3];
 }

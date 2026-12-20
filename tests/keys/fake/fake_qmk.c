@@ -179,6 +179,7 @@ void backlight_pins_on(void) {
 }
 void breathing_enable(void) { light_breathing = true; }
 void breathing_disable(void) { light_breathing = false; }
+void breathing_task(void) {}
 bool is_breathing(void) { return light_breathing; }
 #endif
 void backlight_level_noeeprom(uint8_t level) {

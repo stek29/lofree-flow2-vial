@@ -23,7 +23,7 @@ static const char *current;
 // Start-up with the answer already received, log empty.
 static void ready(void) {
     fake_reset();
-    via_set_layout_options_kb(0);
+    touch_bar_set_options(0);
     touch_bar_init();
     RX(ANSWER);
     touch_bar_task();
@@ -496,7 +496,7 @@ static void test_U15(void) {
 #define NEVER HOLD(7)
 
 // The tests of this part are without a hold, as before there was one.
-static void ready_for_tap(void) { ready(); fake_tap[0] = KC_A; via_set_layout_options_kb(NEVER); }
+static void ready_for_tap(void) { ready(); fake_tap[0] = KC_A; touch_bar_set_options(NEVER); }
 // A touch from position a to b in the given time, then 60 ms without one. True if it was a tap and nothing else came out.
 static bool touch_is_tap(int a, int b, int ms) {
     for (int left = ms; ; left -= 40) {
@@ -543,7 +543,7 @@ static void test_tap_not_after_step(void) {
 }
 static void test_tap_start_up(void) {
     for (int first = 499; first <= 500; first++) {
-        fake_reset(); via_set_layout_options_kb(NEVER); fake_now = 100; touch_bar_init(); fake_tap[0] = KC_A;
+        fake_reset(); touch_bar_set_options(NEVER); fake_now = 100; touch_bar_init(); fake_tap[0] = KC_A;
         RX(ANSWER); touch_bar_task(); tick(first - 100);
         CHECK_INT(touch_is_tap(25, 25, 100), first == 500);
         CHECK(touch_is_tap(25, 25, 100)); // the next one
@@ -609,7 +609,7 @@ static void held(void) { ready_for_hold(); rest(25, 200); KEYS("DOWN 4"); }
 static void test_hold_each_time(void) {
     static const int times[] = {100, 50, 75, 150, 200, 300, 500};
     for (int n = 0; n < 7; n++) {
-        ready_for_hold(); via_set_layout_options_kb(HOLD(n) | 0xE0); // bits that mean nothing
+        ready_for_hold(); touch_bar_set_options(HOLD(n) | 0xE0); // bits that mean nothing
         uint32_t first = fake_now;
         rest(25, times[n]); KEYS("");                    // the last round is one ms before
         rest(25, 1); KEYS("DOWN 4"); CHECK_INT(fake_key_time - first, times[n]);
@@ -624,7 +624,7 @@ static void test_hold_end(void) {
     rest(25, 60); tick(60); KEYS("DOWN 4 UP 4"); // the next touch is a tap again
 }
 static void test_hold_never(void) {
-    ready_for_hold(); via_set_layout_options_kb(NEVER);
+    ready_for_hold(); touch_bar_set_options(NEVER);
     rest(25, 640); KEYS(""); tick(60); KEYS("DOWN 4 UP 4");
     rest(25, 5000); KEYS(""); tick(60); KEYS("");
 }
@@ -636,19 +636,19 @@ static void test_hold_quick_taps(void) {
 }
 // too short for a tap, but still going at the hold time
 static void test_hold_not_under_20_ms(void) {
-    ready_for_hold(); via_set_layout_options_kb(HOLD(1));
+    ready_for_hold(); touch_bar_set_options(HOLD(1));
     rep(25); fake_advance(19); rep(25); tick(100); KEYS("");
     rep(25); fake_advance(20); rep(25); tick(100); KEYS("DOWN 4 UP 4");
 }
 static void test_hold_range(void) {
     static const int ranges[] = {7, 3, 5, 10};
     for (int n = 0; n < 4; n++) {
-        ready_for_hold(); via_set_layout_options_kb((uint32_t)n);
+        ready_for_hold(); touch_bar_set_options((uint32_t)n);
         rest(20, 50); rest(20 + ranges[n], 100); KEYS("DOWN 4");
-        ready_for_hold(); via_set_layout_options_kb((uint32_t)n);
+        ready_for_hold(); touch_bar_set_options((uint32_t)n);
         rest(20, 50); rest(21 + ranges[n], 500); rest(20, 500); tick(60); KEYS("");
-        ready_for_hold(); via_set_layout_options_kb(NEVER | (uint32_t)n); CHECK(touch_is_tap(20, 20 + ranges[n], 100));
-        ready_for_hold(); via_set_layout_options_kb(NEVER | (uint32_t)n); CHECK(!touch_is_tap(20, 21 + ranges[n], 100));
+        ready_for_hold(); touch_bar_set_options(NEVER | (uint32_t)n); CHECK(touch_is_tap(20, 20 + ranges[n], 100));
+        ready_for_hold(); touch_bar_set_options(NEVER | (uint32_t)n); CHECK(!touch_is_tap(20, 21 + ranges[n], 100));
     }
 }
 static void test_hold_then_steps_on_its_layer(void) {
@@ -708,7 +708,7 @@ static void test_hold_not_while_waiting_for_sleep(void) {
     touch_bar_sleep_prepare(); KEYS("");
 }
 static void test_hold_settings_changed_meanwhile(void) {
-    held(); via_set_layout_options_kb(NEVER); rest(25, 500); KEYS(""); tick(60); KEYS("UP 4");
+    held(); touch_bar_set_options(NEVER); rest(25, 500); KEYS(""); tick(60); KEYS("UP 4");
 }
 // The same touch goes on after a press that takes long, so a macro doesn't start again and again.
 static void test_hold_slow_press(void) {
@@ -717,7 +717,7 @@ static void test_hold_slow_press(void) {
 }
 // QMK reads the setting before touch_bar_init().
 static void test_hold_setting_from_before_start(void) {
-    fake_reset(); via_set_layout_options_kb(HOLD(5)); touch_bar_init(); fake_tap[0] = KC_A;
+    fake_reset(); touch_bar_set_options(HOLD(5)); touch_bar_init(); fake_tap[0] = KC_A;
     rest(25, 300); KEYS(""); rest(25, 1); KEYS("DOWN 4");
 }
 
